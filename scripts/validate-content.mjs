@@ -18,6 +18,7 @@ for (const note of blogPosts) {
   if (!note.slug || !note.title || !note.excerpt || !Array.isArray(note.body) || !note.body.length) errors.push('A project note is incomplete');
   if (noteSlugs.has(note.slug)) errors.push(`Duplicate note slug: ${note.slug}`);
   noteSlugs.add(note.slug);
+  for (const projectSlug of note.projectSlugs || []) if (!slugs.has(projectSlug)) errors.push(`${note.slug}: unknown related project ${projectSlug}`);
 }
 if (!site.name || !site.email || !site.github) errors.push('Site contact details are incomplete');
 if (!Array.isArray(experience) || !Array.isArray(education)) errors.push('Background collections must be arrays');

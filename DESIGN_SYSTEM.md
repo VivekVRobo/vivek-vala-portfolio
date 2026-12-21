@@ -1,10 +1,10 @@
 # Design System
 
-The portfolio uses an almost-white mint canvas with dark navy typography, cobalt links and subtle coral details. The homepage concept artwork is labeled as an illustration; actual project photographs are presented separately.
+The portfolio uses an almost-white mint canvas with dark navy typography, cobalt links and subtle coral details. The homepage leads with a photograph of the physical arm, and project pages use actual evidence or a text-based project snapshot.
 
 - Background: `#f5faf7`
 - Text: `#182643`
-- Muted text: `#5c6980`
+- Muted text: `#4c5c73`
 - Primary accent: `#3556ce`
 - Supporting accents: pale mint, soft blue and coral
 - Typography: self-hosted Manrope and DM Sans variable fonts

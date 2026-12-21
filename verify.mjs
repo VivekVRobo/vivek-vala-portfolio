@@ -2,11 +2,14 @@ import {existsSync,readFileSync,readdirSync} from 'node:fs'
 import assert from 'node:assert/strict'
 import {work,notes} from './work.mjs'
 const files=readdirSync('dist',{recursive:true}).filter(f=>f.endsWith('.html'))
-assert.equal(files.length,11+work.length+notes.length)
+assert.equal(files.length,10+work.length+notes.length)
+assert(!existsSync('dist/lab.html'))
+assert(!readFileSync('dist/sitemap.xml','utf8').includes('/lab<'))
 for(const page of files){
   const html=readFileSync('dist/'+page,'utf8')
   assert.equal(html.match(/<h1[ >]/g)?.length,1,page)
   assert(!html.includes('undefined'),page)
+  assert(!html.includes('href="/lab"') && !html.includes('id="angles"'),page)
   for(const [,path] of html.matchAll(/(?:href|src|poster)="(\/[^"]*)"/g)){
     const file='dist'+(path==='/'?'/index':path)
     assert(existsSync(file+'.html')||existsSync(file),page+' → '+file)

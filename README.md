@@ -12,7 +12,7 @@ Run `npm ci` then `npm run dev` and open `http://localhost:5173`. Run `npm run b
 - Edit the templates in `build.mjs`, interactions in `public/interactions.js` and responsive styles in `public/printshop.css`.
 - The unlisted `/studio` page can draft project copy and import or export this version’s JSON. It saves only in the current browser. Review changes before updating source. Earlier editor formats are separate.
 - Contact opens an email draft. There is no form backend or email tracking.
-- The hand is a conceptual illustration. The orange cover is illustrated from the original prototype photograph. The project page holds the actual photos and recording. The position plot comes from the [archived simulation](https://github.com/VivekVRobo/slam-robot-ros2/blob/main/evidence/reports/gazebo-2026-09-17-ec9ceb2e.md).
+- The hand is a conceptual illustration. The orange cover is illustrated from the original prototype photograph. The project page holds the actual photos and recording. The LiDAR rover and Universal Brain covers and approval artwork are conceptual illustrations, not simulation screenshots or records of a physical robot. The measured position plot comes from the [archived simulation](https://github.com/VivekVRobo/slam-robot-ros2/blob/main/evidence/reports/gazebo-2026-09-17-ec9ceb2e.md).
 - The sorter and line-following examples use illustrative inputs. They are independent of hardware tests.
 
 ## Design study

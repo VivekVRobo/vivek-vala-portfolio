@@ -56,18 +56,13 @@ ${route==='/contact'?'':`<div class="signoff"><div><small>Contact</small><a href
 const banner=(title,pre='',extra='')=>`<div class="mast">${pre}<h1>${title}</h1>${extra}</div>`
 const section=(title,label,url)=>`<div class="sectionTitle"><h2>${title}</h2>${link(label,url)}</div>`
 
-// Use the two archived tracks as geometry for the second project cover.
-const tracks=[...readFileSync('public/media/archived-trajectory.svg','utf8').matchAll(/<path d="([^"]+)"/g)].map(m=>m[1])
+// Editorial covers. Measured trajectories and prototype footage remain in the case studies.
 const repeat=(n,fn)=>Array.from({length:n},(_,i)=>fn(i)).join('')
-const map=`<svg class="print" aria-hidden="true" viewBox="0 0 600 400">
-<g transform="translate(-23 15) skewX(14) scale(1.1 .86)">
-${repeat(26,i=>`<path d="${tracks[0]}" transform="translate(0 ${55-2*i})" stroke="#a6eab9" opacity="${.1+i*.025}" stroke-width="1.5" stroke-dasharray="1.2 3" fill="none"/>`)}
-<path d="${tracks[0]}" stroke="#d6ffcc" stroke-width="4" fill="none"/>
-<path d="${tracks[1]}" stroke="#ff6932" stroke-width="3" fill="none"/>
-<circle cx="123" cy="364" r="8" fill="#ff6932"/><circle cx="123" cy="364" r="18" fill="none" stroke="#ff6932"/>
-</g></svg>`
-const weave=`<svg class="print" viewBox="0 0 600 400" aria-hidden="true"><g transform="translate(300 200) rotate(-28)" fill="none" stroke="#1a1526" stroke-width="1.8">${repeat(78,i=>`<ellipse rx="121" ry="55" cx="${96*Math.cos(i*.08)}" cy="${58*Math.sin(i*.08)}" transform="rotate(${i*2.31} ${96*Math.cos(i*.08)} ${58*Math.sin(i*.08)})"/>`)}</g></svg>`
-const covers=['<img src="/media/arm.webp" alt="Illustration of my desktop arm prototype" width="1536" height="1024">',map,weave]
+const covers=[
+  '<img src="/media/arm.webp" alt="Illustration of my desktop arm prototype" width="1536" height="1024">',
+  '<img src="/media/slam-lidar.webp" alt="Illustration of a LiDAR rover scanning and mapping its surroundings" width="768" height="512">',
+  '<img src="/media/universal-brain-council.webp" alt="Concept illustration of three printed paper forms converging around an orange core" width="1120" height="747">'
+]
 const cover=i=>`<div class="cover c${i}">${covers[i]}</div>`
 const selected=work.slice(0,3).map((p,i)=>`<a class="feature" href="${path(p)}">${cover(i)}
 <div><h3>${p.name}</h3>${icon()}</div><p>${p.summary}</p></a>`).join('')
@@ -113,6 +108,7 @@ const example=sort=>`<figure>
 const mediaByProject={
   'gesture-controlled-robotic-arm':armMedia,
   'slam-robot-ros2':slamMedia,
+  'universal-brain':`<figure><img loading="lazy" src="/media/universal-brain-approval.webp" width="1120" height="747" alt="Engraved hand placing an orange approval slip among printed records"><figcaption>Concept illustration of human approval in the tool execution workflow.</figcaption></figure>`,
   'cv-object-sorter':example(true),
   'line-following-robot':example(false)
 }

@@ -4,6 +4,7 @@ const setMenu=open=>{
   menu.setAttribute('aria-expanded',String(open))
   menu.textContent=open?'Close':'Menu'
   find('#menu').classList.toggle('open',open)
+  if(open) find("#menu a").focus()
 }
 menu.onclick=()=>setMenu(menu.getAttribute('aria-expanded')==='false')
 document.addEventListener('keydown',e=>{
@@ -95,4 +96,29 @@ if(find('#draft')){
     }catch{status.textContent='Choose a JSON file from this editor.'}
     e.target.value=''
   }
+}
+
+// Illustrative traces, independent of recordings and hardware.
+if(find('#example')){
+  const range=find('#example'),readout=find('#readout')
+  function updateExample(){
+    const value=Number(range.value)
+    if(find('#part')){
+      find('#part').style.left=value+'%'
+      readout.textContent=value<45?'Approaching':value===45?'Send one command':value<=55?'Already triggered':'Clear of zone'
+    }else{
+      let total=0,weighted=0
+      document.querySelectorAll('.detector').forEach((lamp,i)=>{
+        const strength=Math.exp(-(((value-20-i*15)/10)**2))
+        total+=strength
+        weighted+=strength*(i-2)
+        lamp.style.setProperty('--strength',strength)
+      })
+      find('#stripe').style.left=value+'%'
+      const pos=weighted/total
+      readout.textContent=total<.2?'Line lost':Math.abs(pos)<.06?'Centred':(pos<0?'Left ':'Right ')+Math.abs(pos).toFixed(2)
+    }
+  }
+  range.oninput=updateExample
+  updateExample()
 }

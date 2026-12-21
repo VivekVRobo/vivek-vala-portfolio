@@ -1,0 +1,43 @@
+# Vivek Vala
+
+Static portfolio for robotics and automation. Node 22 builds every URL as an HTML document. The only npm dependencies are the two self-hosted fonts, Geist and IBM Plex Mono.
+
+## Running locally
+
+Run `npm ci` then `npm run dev` and open `http://localhost:5173`. Run `npm run build` after edits. The build verifies page counts, headings, anchor targets and local assets before Vercel serves `dist`.
+
+## Updating the site
+
+- Edit project and note text in `work.mjs`. The project list order is used for featured work, cross-links and diagrams. Keep titles, evidence and lab examples aligned when reordering.
+- Edit the templates in `build.mjs`, interactions in `public/interactions.js` and responsive styles in `public/printshop.css`.
+- The unlisted `/studio` page can draft project copy and import or export this version’s JSON. It saves only in the current browser. Review changes before updating source. Earlier editor formats are separate.
+- Contact opens an email draft. There is no form backend or email tracking.
+- The hand is a conceptual illustration. The orange cover is illustrated from the original prototype photograph. The project page holds the actual photos and recording. The position plot comes from the [archived simulation](https://github.com/VivekVRobo/slam-robot-ros2/blob/main/evidence/reports/gazebo-2026-09-17-ec9ceb2e.md).
+- The lab and visual examples use illustrative inputs. They are independent of hardware tests.
+
+## Design study
+
+The design uses a single illustrated opening, black type, orange highlights and a near-white paper background. The project index prioritises scanning. Case studies keep technical links in a side column on larger screens.
+
+| Commercial reference | Detail studied |
+| --- | --- |
+| [Apple](https://www.apple.com/) | One focal image, short invitation and primary action |
+| [DJI](https://www.dji.com/) | Product scale against the edges of the viewport |
+| [Figure](https://www.figure.ai/) | Close-up mechanics and a direct path to footage |
+| [Pacific Fusion](https://www.pacificfusion.com/) | Alignment between header and engineering imagery |
+| [Figma](https://www.figma.com/) | Warm and cool artwork grouped into a single composition |
+| [Linear](https://linear.app/) | Consistent left edge across navigation, heading and preview |
+| [Framer](https://www.framer.com/) | Short distance from headline to explanation |
+| [Nothing](https://nothing.tech/) | Technical typography contrasted with photographic detail |
+| [Teenage Engineering](https://teenage.engineering/) | Fine line drawings, tightly arranged groups and physical forms |
+| [Stripe](https://stripe.com/) | Content grid and a visual extending beyond it |
+| [Polestar](https://www.polestar.com/nz/) | Quiet navigation over a single product story |
+| [Sonos](https://www.sonos.com/) | Image sequencing and dominant type |
+
+| Portfolio reference | Detail studied |
+| --- | --- |
+| [Brittany Chiang](https://brittanychiang.com/) | Persistent context alongside a scrolling work history |
+| [Seán Halpin](https://www.seanhalpin.xyz/) | Name-led opening and individual colour treatments for projects |
+| [Dennis Snellenberg](https://dennissnellenberg.com/) | Graphic scale of the name and simple navigation |
+| [Josh W. Comeau](https://www.joshwcomeau.com/) | Personal illustration followed by readable writing |
+| [Paco Coursey](https://paco.me/) | Compact project links and short personal introduction |

@@ -3,7 +3,7 @@ import {work,notes} from './work.mjs'
 const host='https://vivek-vala-portfolio.vercel.app'
 const git='https://github.com/VivekVRobo'
 const email='vivekvala562@gmail.com'
-const intro='I build robotic arms, write control software and automate manufacturing workflows with AI.'
+const intro='I build robotic arms, write control software and work on AI tools for manufacturing.'
 const pages=[]
 rmSync('dist',{recursive:true,force:true})
 cpSync('public','dist',{recursive:true})
@@ -72,8 +72,8 @@ const cover=i=>`<div class="cover c${i}">${covers[i]}</div>`
 const selected=work.slice(0,3).map((p,i)=>`<a class="feature" href="${path(p)}">${cover(i)}
 <div><h3>${p.name}</h3>${icon()}</div><p>${['Wearable control · Hardware demo','Mobile robotics · Simulation','Local AI · Task recovery'][i]}</p></a>`).join('')
 const experience=`<div class="jobs">
-<article><h3>MicroFactory</h3><p>I built a prototype of a three-degree-of-freedom robotic arm and simulated its movement.</p></article>
-<article><h3>TextSidekick</h3><p>I worked on AI integration and automated parts of a workflow that uses machining and tooling knowledge.</p></article></div>`
+<article><h3>MicroFactory</h3><p>I built and simulated a robotic arm prototype with three degrees of freedom.</p></article>
+<article><h3>TextSidekick</h3><p>I worked on AI integration and automated parts of a workflow that draws on machining and tooling knowledge.</p></article></div>`
 const school='B.E. in Robotics and Automation'
 const college='Government Engineering College, Gandhinagar'
 const noteRow=(n,i)=>`<a class="row" href="/blog/${n.id}"><small>${num(i)}</small><h3>${n.name}</h3>${icon()}</a>`
@@ -93,7 +93,7 @@ ${caption('Robotics &amp; Automation')}
 </div>`)
 
 const projectRow=(p,i)=>`<a class="row project" data-group="${p.group}" data-search="${esc([p.name,p.id,p.tools,p.lead].join(' ').toLowerCase())}" href="${path(p)}"><small>${num(i)}</small><h3>${p.name}</h3><span>${p.group}</span>${icon()}</a>`
-site('/projects','Projects',`<div class="wrap">${banner('Projects<sup>11</sup>')}
+site('/projects','Projects',`<div class="wrap">${banner('Projects')}
 <div class="filters"><label>Search projects<input type="search" placeholder="Name or tool" id="query"></label>
 <label>Discipline<select id="group"><option value="">All disciplines</option>${[...new Set(work.map(p=>p.group))].map(g=>`<option>${g}</option>`).join('')}</select></label>
 <output id="count" aria-live="polite">11 projects</output></div>
@@ -104,16 +104,31 @@ const armMedia=`<figure><video controls playsinline preload="metadata" poster="/
 <figcaption>As I tilt my gloved hand, the arm on the board moves. <a href="https://vivek-vala-portfolio.vercel.app/media/original.mp4">Original recording</a></figcaption></figure>`
 const bench=`<div class="photos"><figure><img loading="lazy" src="/media/physical-hardware.jpg" width="1440" height="1920" alt="Small articulated arm with linkages, servos and a fork"><figcaption>The arm and linkages</figcaption></figure><figure><img loading="lazy" src="/media/electronics-overview.jpg" width="768" height="1024" alt="Transmitter wiring and microcontroller"><figcaption>Wearable controller electronics</figcaption></figure></div>`
 const slamMedia=`<figure><a href="/media/archived-trajectory.svg"><img width="1000" height="500" src="/media/archived-trajectory.svg" alt="Aligned SLAM estimate and reference trajectory from a single Gazebo run"></a><figcaption>September 2026 · ${link('Read the run report',repo(work[1])+'/blob/main/evidence/reports/gazebo-2026-09-17-ec9ceb2e.md')}</figcaption></figure>`
+const example=sort=>`<figure>
+<div class="example"><label for="example">${sort?'Move the part across the trigger zone':'Slide the line under the sensors'}</label>
+<div class="track" aria-hidden="true">${sort?'<div class="zone"></div><div id="part"></div>':'<div id="stripe"></div>'+repeat(5,i=>'<div class="detector" style="left:'+(20+i*15)+'%"></div>')}</div>
+<input type="range" id="example" min="5" max="95" step="${sort?5:1}" value="${sort?30:42}">
+<output id="readout" aria-live="polite"></output></div>
+<figcaption>${sort?'Example passage from left to right. The command fires at the leading boundary.':'Example readings. Position is measured in sensor spacings from the centre.'}</figcaption></figure>`
+const armLab=`<div class="labGrid"><svg id="arm" viewBox="-265 -260 530 520" role="img" aria-label="Planar arm with three adjustable joints">
+<circle r="230" fill="none" stroke="#8e9891" stroke-dasharray="4 6"/>
+<path stroke="#84918b" d="M-265 0H265M0 -260V260"/>
+<g id="links" stroke-linecap="round"></g></svg>
+<form id="angles"><small>Joint angles</small>
+${[55,-68,78].map((v,i)=>`<label>Joint ${i+1} · ${[100,80,50][i]} mm <output>${v}°</output><input type="range" min="-180" max="180" value="${v}" step="1"></label>`).join('')}
+<output id="coords" aria-live="polite"></output>
+<button type="reset" class="link">Reset angles ${icon('back')}</button></form></div>
+`
 for (const [i,p] of work.entries()){
   const related=notes.find(n=>n.links.includes(i))
   const next=work[(i+1)%work.length]
   site(path(p),p.name,`<div class="wrap">
   <div class="split article"><aside>${button('Projects','/projects','back','link')}<small>${num(i)} / 11 &nbsp; ${p.group}</small><p>${p.tools}</p>${link('Source on GitHub',repo(p))}</aside>
   <article class="prose"><h1>${p.name}</h1><p class="lead">${p.lead}</p>
-  ${[armMedia,slamMedia,cover(2)][i]||''}
+  ${[armMedia,slamMedia,cover(2),'<figure>'+armLab+'<figcaption>Interactive planar example with illustrative link lengths.</figcaption></figure>',example(true)][i]||(i===9?example(false):'')}
   <h2>${p.title}</h2><p>${p.story}</p><p>${p.focus}</p>${i===0?bench:''}
   <h2>Testing</h2><p>${p.result}</p>
-  ${i===3?link('Try the interactive arm','/lab'):''}
+  ${i===3?link('Open full arm lab','/lab'):''}
   ${related?`<div class="also"><small>Related note</small>${link(related.name,'/blog/'+related.id)}</div>`:''}</article></div>
   <a class="row next" href="${path(next)}"><small>Next</small><h3>${next.name}</h3>${icon('right')}</a></div>`,p.lead)
 }
@@ -136,7 +151,7 @@ site('/about','About',`<div class="wrap split article"><aside>${caption('About m
 <article class="prose"><h1>Hi, I’m Vivek.</h1><p class="lead">${bio}</p><p>One of my projects starts with a simple movement. I tilt my wrist, a radio carries the command across the desk, and a small arm moves. Each part of that chain gives me a different problem to solve.</p>
 ${armMedia}<p>I’m also interested in what happens before a machine moves. At TextSidekick, that meant working with machining and tooling knowledge. In my own software projects, it means deciding which actions an AI assistant can take and how it recovers when a task stops.</p>
 ${link('Explore my projects','/projects')}</article></div>`,bio)
-site('/experience','Experience',`<div class="wrap">${banner('Experience','',`<p class="lead">Three years of project work, including work with two startups.</p>`)}
+site('/experience','Experience',`<div class="wrap">${banner('Experience','',`<p class="lead">Over three years, I’ve worked on my own projects and with two startups.</p>`)}
 <section class="split"><div>${caption('Startups')}</div>${experience}</section>
 <section class="split block"><div>${caption('Education')}</div>${education}</section><div class="pair">${link('Skills','/skills')}${link('Résumé','/resume')}</div></div>`,'My work with MicroFactory and TextSidekick, and my studies in Gandhinagar.')
 site('/skills','Skills',`<div class="wrap">${banner('Skills')}${areas.map(([name,text,i])=>`<section class="split skill"><h3>${name}</h3><div><p>${text}</p>${link(work[i].name,path(work[i]))}</div></section>`).join('')}</div>`,'Tools I use and projects that show how I use them.')
@@ -151,15 +166,7 @@ site('/contact','Contact',`<div class="wrap split article"><div><h1>Contact</h1>
 <p>Your email app will open with a draft for you to review and send.</p>
 <button class="solid">Open email app ${icon()}</button></form></div>`,'Email Vivek Vala or find project repositories on GitHub.')
 site('/lab','Arm lab',`<div class="wrap">${banner('Arm lab','',`<p>Adjust three joint angles to move the tip. This planar model uses example lengths in millimetres.</p>`)}
-<div class="labGrid"><svg id="arm" viewBox="-265 -260 530 520" role="img" aria-label="Planar arm with three adjustable joints">
-<circle r="230" fill="none" stroke="#8e9891" stroke-dasharray="4 6"/>
-<path stroke="#84918b" d="M-265 0H265M0 -260V260"/>
-<g id="links" stroke-linecap="round"></g></svg>
-<form id="angles"><small>Joint angles</small>
-${[55,-68,78].map((v,i)=>`<label>Joint ${i+1} · ${[100,80,50][i]} mm <output>${v}°</output><input type="range" min="-180" max="180" value="${v}" step="1"></label>`).join('')}
-<output id="coords" aria-live="polite"></output>
-<button type="reset" class="link">Reset angles ${icon('back')}</button></form></div>
-<div class="also">${link('How the 3-DOF solver works',path(work[3]))}</div></div>`,'Try forward kinematics with a three-joint planar arm model.')
+${armLab}<div class="also">${link('How the 3-DOF solver works',path(work[3]))}</div></div>`,'Try forward kinematics with a three-joint planar arm model.')
 site('/studio','Draft editor',`<div class="wrap"><h1>Project drafts</h1><p>Drafts stay in this browser. Export a copy to keep your edits. This page cannot publish changes.</p>
 <form id="draft"><label>Project<select id="item">${work.map((p,i)=>`<option value="${i}">${p.name}</option>`).join('')}</select></label>
 ${['name','lead','title','story','focus','result'].map((k,i)=>`<label>${['Project name','Introduction','Section heading','Approach','Detail','Testing'][i]}<textarea rows="${i<3?2:4}" name="${k}" required></textarea></label>`).join('')}

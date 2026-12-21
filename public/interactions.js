@@ -42,26 +42,6 @@ if(find('#mail')){
     location.href=address+'?subject='+encodeURIComponent(data.get('subject'))+'&body='+encodeURIComponent(data.get('message'))
   }
 }
-if(find('#angles')){
-  const form=find('#angles')
-  function updateArm(){
-    let x=0,y=0,angle=0,lines='',joints=''
-    form.querySelectorAll('input').forEach((range,i)=>{
-      const length=[100,80,50][i]
-      angle+=Number(range.value)*Math.PI/180
-      range.previousElementSibling.textContent=range.value+'°'
-      const nx=x+length*Math.cos(angle),ny=y-length*Math.sin(angle)
-      lines+=`<line x1="${x}" y1="${y}" x2="${nx}" y2="${ny}" stroke="#d5e5cc" stroke-width="17"/>`
-      joints+=`<circle cx="${x}" cy="${y}" r="12" stroke="#d5e5cc" stroke-width="4" fill="#191e1a"/>`
-      x=nx;y=ny
-    })
-    find('#links').innerHTML=lines+joints+`<circle cx="${x}" cy="${y}" r="11" fill="#ff601e"/>`
-    find('#coords').textContent=`Tip   X ${x.toFixed(1)}  /  Y ${(-y).toFixed(1)} mm`
-  }
-  form.oninput=updateArm
-  form.onreset=e=>{e.preventDefault();form.querySelectorAll('input').forEach(r=>r.value=r.defaultValue);updateArm()}
-  updateArm()
-}
 if(find('#draft')){
   const key='vivek.drafts.1',form=find('#draft'),item=find('#item'),status=find('#saved')
   const fields=[...form.querySelectorAll('textarea')]

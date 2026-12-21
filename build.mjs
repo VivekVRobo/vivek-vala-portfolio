@@ -3,7 +3,7 @@ import {work,notes} from './work.mjs'
 const host='https://vivek-vala-portfolio.vercel.app'
 const git='https://github.com/VivekVRobo'
 const email='vivekvala562@gmail.com'
-const intro='I build robotic arms, write control software and work on AI tools for manufacturing.'
+const intro='I build robotic arms and write the software that controls them. I also work on AI tools for manufacturing.'
 const pages=[]
 rmSync('dist',{recursive:true,force:true})
 cpSync('public','dist',{recursive:true})
@@ -23,7 +23,7 @@ const path=p=>'/projects/'+p.id
 const num=i=>String(i+1).padStart(2,'0')
 const caption=s=>`<span class="caption">${s}</span>`
 const link=(s,u)=>button(s,u,'ne','link')
-const nav=[['/projects','Projects'],['/about','About'],['/experience','Experience'],['/blog','Notes'],['/lab','Lab']]
+const nav=[['/projects','Projects'],['/about','About'],['/experience','Experience'],['/blog','Notes']]
 function site(route,title,content,desc=intro) {
   const home=route==='/'
   const indexable=!['/404','/studio'].includes(route)
@@ -44,12 +44,12 @@ ${indexable?`<link rel="canonical" href="${host+route}">`:'<meta name="robots" c
 </head><body class="${home?'home':route.split('/')[1]}">
 <a href="#content" class="skip">Skip to content</a>
 <header><div class="wrap bar">${brand}
-<nav id="menu" aria-label="Main">${links}<a class="mobile" href="/resume">Résumé</a></nav>
+<nav id="menu" aria-label="Main">${links}<a class="mobile" href="/skills">Skills</a><a class="mobile" href="/resume">Résumé</a></nav>
 <div class="actions">${button('Get in touch','/contact','ne','talk')}<button class="mobile menu" aria-controls="menu" aria-expanded="false">Menu</button></div>
 </div></header>
 <main id="content">${content}</main>
 <footer><div class="wrap">
-<div class="signoff"><div><small>Contact</small><a href="mailto:${email}">${email} ${icon()}</a></div>${link('GitHub',git)}</div>
+${route==='/contact'?'':`<div class="signoff"><div><small>Contact</small><a href="mailto:${email}">${email} ${icon()}</a></div>${link('GitHub',git)}</div>`}
 <div class="end"><span>© Vivek Vala</span><nav aria-label="Footer">${links}<a href="/skills">Skills</a><a href="/resume">Résumé</a><a href="/contact">Contact</a></nav><a href="#top">Back to top ${icon('up')}</a></div>
 </div></footer></body></html>`)
 }
@@ -70,13 +70,13 @@ const weave=`<svg class="print" viewBox="0 0 600 400" aria-hidden="true"><g tran
 const covers=['<img src="/media/arm.webp" alt="Illustration of my desktop arm prototype" width="1536" height="1024">',map,weave]
 const cover=i=>`<div class="cover c${i}">${covers[i]}</div>`
 const selected=work.slice(0,3).map((p,i)=>`<a class="feature" href="${path(p)}">${cover(i)}
-<div><h3>${p.name}</h3>${icon()}</div><p>${['Wearable control · Hardware demo','Mobile robotics · Simulation','Local AI · Task recovery'][i]}</p></a>`).join('')
+<div><h3>${p.name}</h3>${icon()}</div><p>${p.summary}</p></a>`).join('')
 const experience=`<div class="jobs">
-<article><h3>MicroFactory</h3><p>I built and simulated a robotic arm prototype with three degrees of freedom.</p></article>
-<article><h3>TextSidekick</h3><p>I worked on AI integration and automated parts of a workflow that draws on machining and tooling knowledge.</p></article></div>`
+<article><h3>MicroFactory</h3><p>I built a robotic arm prototype with three degrees of freedom and simulated how its joints move together.</p></article>
+<article><h3>TextSidekick</h3><p>I worked on AI integration for manufacturing, automating steps that rely on machining and tooling knowledge.</p></article></div>`
 const school='B.E. in Robotics and Automation'
 const college='Government Engineering College, Gandhinagar'
-const noteRow=(n,i)=>`<a class="row" href="/blog/${n.id}"><small>${num(i)}</small><h3>${n.name}</h3>${icon()}</a>`
+const noteRow=(n,i)=>`<a class="row note" href="/blog/${n.id}"><small>${num(i)}</small><div><h3>${n.name}</h3><p>${n.summary}</p></div>${icon()}</a>`
 site('/','',`<section class="hero">
 <div class="wrap"><div class="identity">
 ${caption('Robotics &amp; Automation')}
@@ -92,7 +92,7 @@ ${caption('Robotics &amp; Automation')}
 <section class="block">${section('Project notes','All notes','/blog')}${notes.slice(0,2).map(noteRow).join('')}</section>
 </div>`)
 
-const projectRow=(p,i)=>`<a class="row project" data-group="${p.group}" data-search="${esc([p.name,p.id,p.tools,p.lead].join(' ').toLowerCase())}" href="${path(p)}"><small>${num(i)}</small><h3>${p.name}</h3><span>${p.group}</span>${icon()}</a>`
+const projectRow=(p,i)=>`<a class="row project" data-group="${p.group}" data-search="${esc([p.name,p.id,p.tools,p.lead,p.summary].join(' ').toLowerCase())}" href="${path(p)}"><small>${num(i)}</small><div><h3>${p.name}</h3><p>${p.summary}</p></div><span>${p.group}</span>${icon()}</a>`
 site('/projects','Projects',`<div class="wrap">${banner('Projects')}
 <div class="filters"><label>Search projects<input type="search" placeholder="Name or tool" id="query"></label>
 <label>Discipline<select id="group"><option value="">All disciplines</option>${[...new Set(work.map(p=>p.group))].map(g=>`<option>${g}</option>`).join('')}</select></label>
@@ -110,31 +110,27 @@ const example=sort=>`<figure>
 <input type="range" id="example" min="5" max="95" step="${sort?5:1}" value="${sort?30:42}">
 <output id="readout" aria-live="polite"></output></div>
 <figcaption>${sort?'Example passage from left to right. The command fires at the leading boundary.':'Example readings. Position is measured in sensor spacings from the centre.'}</figcaption></figure>`
-const armLab=`<div class="labGrid"><svg id="arm" viewBox="-265 -260 530 520" role="img" aria-label="Planar arm with three adjustable joints">
-<circle r="230" fill="none" stroke="#8e9891" stroke-dasharray="4 6"/>
-<path stroke="#84918b" d="M-265 0H265M0 -260V260"/>
-<g id="links" stroke-linecap="round"></g></svg>
-<form id="angles"><small>Joint angles</small>
-${[55,-68,78].map((v,i)=>`<label>Joint ${i+1} · ${[100,80,50][i]} mm <output>${v}°</output><input type="range" min="-180" max="180" value="${v}" step="1"></label>`).join('')}
-<output id="coords" aria-live="polite"></output>
-<button type="reset" class="link">Reset angles ${icon('back')}</button></form></div>
-`
+const mediaByProject={
+  'gesture-controlled-robotic-arm':armMedia,
+  'slam-robot-ros2':slamMedia,
+  'cv-object-sorter':example(true),
+  'line-following-robot':example(false)
+}
 for (const [i,p] of work.entries()){
   const related=notes.find(n=>n.links.includes(i))
   const next=work[(i+1)%work.length]
   site(path(p),p.name,`<div class="wrap">
   <div class="split article"><aside>${button('Projects','/projects','back','link')}<small>${num(i)} / 11 &nbsp; ${p.group}</small><p>${p.tools}</p>${link('Source on GitHub',repo(p))}</aside>
   <article class="prose"><h1>${p.name}</h1><p class="lead">${p.lead}</p>
-  ${[armMedia,slamMedia,cover(2),'<figure>'+armLab+'<figcaption>Interactive planar example with illustrative link lengths.</figcaption></figure>',example(true)][i]||(i===9?example(false):'')}
+  ${mediaByProject[p.id] || ''}
   <h2>${p.title}</h2><p>${p.story}</p><p>${p.focus}</p>${i===0?bench:''}
   <h2>Testing</h2><p>${p.result}</p>
-  ${i===3?link('Open full arm lab','/lab'):''}
   ${related?`<div class="also"><small>Related note</small>${link(related.name,'/blog/'+related.id)}</div>`:''}</article></div>
   <a class="row next" href="${path(next)}"><small>Next</small><h3>${next.name}</h3>${icon('right')}</a></div>`,p.lead)
 }
-site('/blog','Project notes',`<div class="wrap">${banner('Project notes')}${notes.map(noteRow).join('')}</div>`,'Short notes on robot motion, simulation and local assistants.')
+site('/blog','Project notes',`<div class="wrap">${banner('Project notes')}${notes.map(noteRow).join('')}</div>`,'Notes on robot motion, machine vision, simulated trajectories and local AI assistants.')
 for(const n of notes){
-  site('/blog/'+n.id,n.name,`<div class="wrap split article"><aside>${button('All notes','/blog','back','link')}</aside><article class="prose"><h1>${n.name}</h1>${n.copy.map(s=>`<p>${s}</p>`).join('')}<div class="also"><small>Projects</small>${n.links.map(i=>link(work[i].name,path(work[i]))).join('')}</div></article></div>`,n.copy[0])
+  site('/blog/'+n.id,n.name,`<div class="wrap split article"><aside>${button('All notes','/blog','back','link')}</aside><article class="prose"><h1>${n.name}</h1>${n.copy.map((s,i)=>`<p>${s}</p>${i===0&&n.id==='reading-a-slam-trajectory'?slamMedia:''}`).join('')}<div class="also"><small>Projects</small>${n.links.map(i=>link(work[i].name,path(work[i]))).join('')}</div></article></div>`,n.copy[0])
 }
 
 const bio='I’m studying Robotics and Automation at Government Engineering College, Gandhinagar. Over the past three years, I’ve worked on personal projects and with two startups.'
@@ -148,25 +144,23 @@ const areas=[
 const education=`<div class="qualification"><h3>${school}</h3><p>${college}</p></div>`
 const profileNav=`<div class="also">${link('Experience','/experience')}${link('Skills','/skills')}${link('Résumé','/resume')}</div>`
 site('/about','About',`<div class="wrap split article"><aside>${caption('About me')}${profileNav}</aside>
-<article class="prose"><h1>Hi, I’m Vivek.</h1><p class="lead">${bio}</p><p>One of my projects starts with a simple movement. I tilt my wrist, a radio carries the command across the desk, and a small arm moves. Each part of that chain gives me a different problem to solve.</p>
-${armMedia}<p>I’m also interested in what happens before a machine moves. At TextSidekick, that meant working with machining and tooling knowledge. In my own software projects, it means deciding which actions an AI assistant can take and how it recovers when a task stops.</p>
-${link('Explore my projects','/projects')}</article></div>`,bio)
-site('/experience','Experience',`<div class="wrap">${banner('Experience','',`<p class="lead">Over three years, I’ve worked on my own projects and with two startups.</p>`)}
+<article class="prose"><h1>Hi, I’m Vivek.</h1><p class="lead">${bio}</p><p>In the video below, I’m wearing the controller. When I tilt my wrist, a sensor on the glove picks up the movement and sends a command across the desk to the arm. One part of the design I had to account for was what the arm should do if the radio goes quiet.</p>
+${armMedia}<p>I’m interested in similar problems in software. If an AI assistant stops halfway through a task, how does it know what it’s already done? That question is behind <a href="/projects/universal-brain">Universal Brain</a>, where I keep a record of progress outside the language model.</p>
+${link('See the glove and arm electronics',path(work[0]))}</article></div>`,bio)
+site('/experience','Experience',`<div class="wrap">${banner('Experience','',`<p class="lead">My three years of project work span robotics, AI and automation, including work with two startups.</p>`)}
 <section class="split"><div>${caption('Startups')}</div>${experience}</section>
-<section class="split block"><div>${caption('Education')}</div>${education}</section><div class="pair">${link('Skills','/skills')}${link('Résumé','/resume')}</div></div>`,'My work with MicroFactory and TextSidekick, and my studies in Gandhinagar.')
+<section class="split block"><div>${caption('Education')}</div><div>${education}<div class="pair">${link('Skills','/skills')}${link('Résumé','/resume')}</div></div></section></div>`,'My work with MicroFactory and TextSidekick, and my studies in Gandhinagar.')
 site('/skills','Skills',`<div class="wrap">${banner('Skills')}${areas.map(([name,text,i])=>`<section class="split skill"><h3>${name}</h3><div><p>${text}</p>${link(work[i].name,path(work[i]))}</div></section>`).join('')}</div>`,'Tools I use and projects that show how I use them.')
 site('/resume','Résumé',`<div class="wrap sheet"><button id="print" class="solid">Print / Save PDF</button><h1>Vivek Vala</h1>
 <p>${email} · <a href="${git}">github.com/VivekVRobo</a></p>
-<h2>Experience</h2><p>Three years of project and company work.</p>${experience}
+<h2>Experience</h2><p>Three years of project experience, including work with two startups.</p>${experience}
 <h2>Education</h2>${education}
-<h2>Selected projects</h2>${work.slice(0,3).map(p=>`<article><h3>${link(p.name,path(p))}</h3><p>${p.lead}</p></article>`).join('')}
+<h2>Selected projects</h2>${work.slice(0,3).map(p=>`<article><h3>${link(p.name,path(p))}</h3><p>${p.summary}</p></article>`).join('')}
 <h2>Skills</h2><p>${areas.map(a=>a[1]).join('. ')}.</p></div>`,'Vivek Vala’s education, startup experience, projects and skills.')
-site('/contact','Contact',`<div class="wrap split article"><div><h1>Contact</h1><div class="also">${link(email,'mailto:'+email)}<button id="copy" class="link">Copy email</button>${link('GitHub',git)}</div></div>
+site('/contact','Contact',`<div class="wrap split article"><div><h1>Contact</h1><p class="contactIntro">Have a question about a build or an opportunity in robotics or AI? Tell me what you’re working on and where I could help.</p><div class="also">${link(email,'mailto:'+email)}<button id="copy" class="link">Copy email</button>${link('GitHub',git)}${link('Résumé','/resume')}</div></div>
 <form id="mail"><label>Subject<input name="subject" required maxlength="140" autocomplete="off"></label><label>Message<textarea rows="6" name="message" required maxlength="1500"></textarea></label>
 <p>Your email app will open with a draft for you to review and send.</p>
 <button class="solid">Open email app ${icon()}</button></form></div>`,'Email Vivek Vala or find project repositories on GitHub.')
-site('/lab','Arm lab',`<div class="wrap">${banner('Arm lab','',`<p>Adjust three joint angles to move the tip. This planar model uses example lengths in millimetres.</p>`)}
-${armLab}<div class="also">${link('How the 3-DOF solver works',path(work[3]))}</div></div>`,'Try forward kinematics with a three-joint planar arm model.')
 site('/studio','Draft editor',`<div class="wrap"><h1>Project drafts</h1><p>Drafts stay in this browser. Export a copy to keep your edits. This page cannot publish changes.</p>
 <form id="draft"><label>Project<select id="item">${work.map((p,i)=>`<option value="${i}">${p.name}</option>`).join('')}</select></label>
 ${['name','lead','title','story','focus','result'].map((k,i)=>`<label>${['Project name','Introduction','Section heading','Approach','Detail','Testing'][i]}<textarea rows="${i<3?2:4}" name="${k}" required></textarea></label>`).join('')}

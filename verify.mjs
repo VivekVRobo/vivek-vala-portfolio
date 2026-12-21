@@ -1,0 +1,18 @@
+import {existsSync,readFileSync,readdirSync} from 'node:fs'
+import assert from 'node:assert/strict'
+import {work,notes} from './work.mjs'
+const files=readdirSync('dist',{recursive:true}).filter(f=>f.endsWith('.html'))
+assert.equal(files.length,11+work.length+notes.length)
+for(const page of files){
+  const html=readFileSync('dist/'+page,'utf8')
+  assert.equal(html.match(/<h1[ >]/g)?.length,1,page)
+  assert(!html.includes('undefined'),page)
+  for(const [,path] of html.matchAll(/(?:href|src|poster)="(\/[^"]*)"/g)){
+    const file='dist'+(path==='/'?'/index':path)
+    assert(existsSync(file+'.html')||existsSync(file),page+' → '+file)
+  }
+  for(const [,hash] of html.matchAll(/href="#([^"]+)"/g)){
+    assert(hash==='top'||html.includes('id="'+hash+'"'),page+' → '+hash)
+  }
+}
+console.log(files.length+' pages checked, including '+work.length+' projects, '+notes.length+' notes, editor and 404.')

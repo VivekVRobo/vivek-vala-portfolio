@@ -4,8 +4,9 @@ export const site = {
   role: 'Robotics & Automation',
   headline: 'Robotics, AI and software.',
   strapline: 'Projects across robotics, AI and software by Vivek Vala.',
-  intro: 'I’m Vivek. My work spans robotics, AI, workflow systems and software integration.',
+  intro: 'I work across robotics, AI and automation—from embedded systems and simulation to workflow and API integrations.',
   background: 'I have three years of experience on real-world projects and company work. I worked with MicroFactory on early prototypes and simulation, and with TextSidekick on AI integration.',
+  about: 'I’m interested in how software and physical systems work together. My projects range from robot control and simulation to AI tools, n8n workflows and API integrations.',
   experienceSummary: 'Three years of experience on real-world projects and company work.',
   email: 'vivekvala562@gmail.com',
   github: 'https://github.com/VivekVRobo',
@@ -14,7 +15,7 @@ export const site = {
   availability: 'For project discussions and opportunities, get in touch.',
   location: '',
   timezone: '',
-  stats: [['3 years', 'Real-world project experience'], ['2 startups', 'Worked with']],
+  stats: [['3 years', 'Project experience'], ['2 startups', 'Worked with']],
 };
 
 export const capabilities = [
@@ -40,8 +41,8 @@ const projectData = [
     testing: 'The repository includes a physical actuation video and software tests. End-to-end latency, repeatability and payload have not been quantified.',
     planned: ['Measure latency and repeatability on the physical system'],
     media: [
-      { type: 'video', url: '/assets/projects/gesture-arm/gesture-actuation-demo.mp4', poster: '/assets/projects/gesture-arm/video-poster.jpg', label: 'Arm demonstration', caption: 'A continuous physical actuation recording from the project repository.' },
-      { type: 'image', url: '/assets/projects/gesture-arm/physical-hardware.jpg', label: 'Hardware bench', caption: 'The articulated arm and hardware on the project bench.' },
+      { type: 'video', url: '/assets/projects/gesture-arm/gesture-actuation-upright.mp4', poster: '/assets/projects/gesture-arm/upright-poster.jpg', originalUrl: '/assets/projects/gesture-arm/gesture-actuation-demo.mp4', label: 'Arm demonstration', caption: 'The full physical actuation recording, rotated for easier viewing.' },
+      { type: 'image', url: '/assets/projects/gesture-arm/electronics-overview.jpg', label: 'Control electronics', caption: 'The Arduino-based electronics used on the wearable side.' },
     ],
   },
   {
@@ -70,6 +71,7 @@ const projectData = [
     testing: 'The archived benchmark is one simulation run at a specific commit. A fresh run on current main, rosbag replay and physical LiDAR/encoder validation remain pending.',
     planned: ['Repeat the benchmark on the current source', 'Validate the workflow using physical sensors'],
     docs: 'https://github.com/VivekVRobo/slam-robot-ros2/blob/main/evidence/reports/gazebo-2026-09-17-ec9ceb2e.md',
+    media: [{ type: 'image', url: '/assets/projects/slam-robot/archived-trajectory.svg', label: 'Archived Gazebo trajectory', caption: 'Ground truth and aligned SLAM estimate from one simulation run on 17 September 2026.' }],
   },
   {
     slug: '3dof-robotic-arm',
@@ -87,7 +89,7 @@ const projectData = [
   {
     slug: 'jarvis',
     title: 'JARVIS Desktop Assistant', shortTitle: 'JARVIS',
-    category: 'AI & interaction', eyebrow: 'Software / automation', accent: 'orange',
+    category: 'Software', eyebrow: 'Software / automation', accent: 'orange',
     summary: 'An earlier Windows-focused exploration of voice commands and desktop automation.',
     status: 'Legacy research project; example assistant included',
     tags: ['Python', 'Voice', 'Automation', 'Windows'],
@@ -101,7 +103,7 @@ const projectData = [
     slug: 'aurelia-chan',
     title: 'Aurelia Cognitive Runtime', shortTitle: 'Aurelia',
     category: 'AI & interaction', eyebrow: 'AI / character systems', accent: 'violet',
-    summary: 'An experimental character-intelligence runtime with persistence, planning and a browser interface.',
+    summary: 'An experimental character system with planning, persistent state and a browser interface.',
     status: 'Experimental software; physical embodiment not claimed',
     tags: ['Python', 'Flask', 'SQLite', 'Character AI'],
     github: 'https://github.com/VivekVRobo/Aurelia-Chan-Source',
@@ -139,8 +141,8 @@ const projectData = [
   {
     slug: 'cv-object-sorter',
     title: 'Computer Vision Object Sorter', shortTitle: 'Vision sorter',
-    category: 'AI & interaction', eyebrow: 'Computer vision / automation', accent: 'blue',
-    summary: 'An OpenCV pipeline for color detection, passage-aware triggering and serial sorting commands.',
+    category: 'Computer vision', eyebrow: 'Computer vision / automation', accent: 'blue',
+    summary: 'An OpenCV pipeline that detects colors and sends a sorting command when an object crosses a trigger zone.',
     status: 'Software reference; real-camera and physical sorting tests pending',
     tags: ['Python', 'OpenCV', 'Computer vision', 'Arduino'],
     github: 'https://github.com/VivekVRobo/cv-object-sorter',
@@ -152,8 +154,8 @@ const projectData = [
   {
     slug: 'robotic-character-interface',
     title: 'Robotic Character Interface', shortTitle: 'Character interface',
-    category: 'AI & interaction', eyebrow: 'Robotics / interaction', accent: 'violet',
-    summary: 'A software platform exploring how character interaction can be translated into governed robot behavior.',
+    category: 'Robotics', eyebrow: 'Robotics / interaction', accent: 'violet',
+    summary: 'A software platform that turns character responses into planned robot behavior in a digital twin.',
     status: 'Simulation validated; physical hardware validation pending',
     tags: ['Python', 'C++', 'Simulation', 'Robot safety'],
     github: 'https://github.com/VivekVRobo/robotic-character-interface',
@@ -166,7 +168,7 @@ const projectData = [
     slug: 'universal-brain',
     title: 'Universal Brain', shortTitle: 'Universal Brain',
     category: 'AI & interaction', eyebrow: 'AI / systems', accent: 'lime',
-    summary: 'An experimental local-first agent runtime with explicit authority, durable state and recovery.',
+    summary: 'An experimental local-first agent runtime that manages tool permissions, task state and recovery.',
     status: 'Software checkpoints implemented; target-machine evidence pending',
     tags: ['Python', 'AI agents', 'Local AI', 'Systems'],
     github: 'https://github.com/VivekVRobo/universal-brain',
@@ -177,24 +179,40 @@ const projectData = [
   },
 ];
 
+const stages = {
+  'gesture-controlled-robotic-arm': 'Physical demonstration',
+  'custom-pcb-motor-driver': 'Preliminary design',
+  'slam-robot-ros2': 'Archived simulation run',
+  '3dof-robotic-arm': 'Numerical validation',
+  jarvis: 'Earlier software project',
+  'aurelia-chan': 'Experimental software',
+  'http-server-from-scratch': 'Software implementation',
+  'line-following-robot': 'Firmware and simulation',
+  'cv-object-sorter': 'Synthetic software tests',
+  'robotic-character-interface': 'Digital-twin validation',
+  'universal-brain': 'Experimental software',
+};
+
 export const projects = projectData.map((project, i) => ({
   id: project.slug, index: String(i + 1).padStart(2, '0'), order: i,
   featured: i < 4 || project.slug === 'universal-brain', published: true,
+  stage: stages[project.slug] || '',
   role: '', problem: '', architecture: [], decisions: [], simulated: [], lessons: '',
   live: '', docs: '', media: [], ...project,
 }));
 
-// The user confirmed the degree, college and broad experience; specific company names and job titles remain unspecified.
+// The company names and broad work are confirmed; dates and formal titles remain unspecified.
 export const experience = [
-  { role: 'Prototyping & simulation', org: 'MicroFactory', period: '', detail: 'Worked on early prototypes and simulation.' },
-  { role: 'AI integration', org: 'TextSidekick', period: '', detail: 'Worked on AI integration.' },
+  { role: 'Robotics prototyping', org: 'MicroFactory', period: '', detail: 'Built and simulated a 3-DOF robotic arm prototype.' },
+  { role: 'AI integration and automation', org: 'TextSidekick', period: '', detail: 'Worked on automation involving machining and tool knowledge.' },
 ];
 export const education = [{ role: 'B.E. in Robotics and Automation', org: 'Government Engineering College, Gandhinagar', period: '', detail: '' }];
 export const labProjects = [];
 
 export const blogPosts = [
   {
-    slug: 'building-reliable-robots', date: 'Project note', title: 'Testing a robot in simulation',
+    slug: 'building-reliable-robots', date: 'Project note', title: 'Testing robot behavior in simulation',
+    projectSlugs: ['robotic-character-interface'],
     excerpt: 'A look at the boundaries between a digital-twin test and physical hardware validation.',
     body: [
       'The Robotic Character Interface uses a digital twin to exercise the path from character response to planned robot behavior. Its motion-safety and transport boundaries can be tested in software before physical hardware is introduced.',
@@ -204,6 +222,7 @@ export const blogPosts = [
   },
   {
     slug: 'connecting-mechanical-and-code', date: 'Project note', title: 'From coordinates to arm motion',
+    projectSlugs: ['3dof-robotic-arm'],
     excerpt: 'How the 3-DOF project connects kinematics, joint limits and servo commands.',
     body: [
       'The 3-DOF arm repository includes forward and inverse kinematics, Cartesian waypoints and a reference command path for an Arduino receiver.',
@@ -213,6 +232,7 @@ export const blogPosts = [
   },
   {
     slug: 'local-first-automation', date: 'Project note', title: 'Exploring local automation',
+    projectSlugs: ['jarvis', 'universal-brain'],
     excerpt: 'From an earlier desktop voice assistant to an experimental agent runtime.',
     body: [
       'JARVIS contains earlier Windows automation experiments, including a small voice-and-keyword assistant. It is kept as a learning project rather than described as a production assistant.',
@@ -227,6 +247,7 @@ export function relatedProjects(project, allProjects = projects, limit = 3) {
   const tags = new Set(project.tags || []);
   return allProjects.filter((item) => item.slug !== project.slug && item.published !== false)
     .map((item) => ({ item, score: (item.category === project.category ? 4 : 0) + (item.tags || []).filter((tag) => tags.has(tag)).length }))
+    .filter(({ score }) => score > 0)
     .sort((a, b) => b.score - a.score || (a.item.order ?? 99) - (b.item.order ?? 99))
     .slice(0, limit).map(({ item }) => item);
 }

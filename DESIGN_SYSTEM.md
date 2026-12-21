@@ -1,12 +1,12 @@
 # Design System
 
-The portfolio uses a light cool-blue canvas, dark ink typography and cobalt accents, with subtle coral and lavender details. The concept artwork on the homepage is clearly labeled as an illustration; actual project photographs are presented separately.
+The portfolio uses an almost-white mint canvas with dark navy typography, cobalt links and subtle coral details. The homepage concept artwork is labeled as an illustration; actual project photographs are presented separately.
 
-- Background: `#f3f6fb`
+- Background: `#f5faf7`
 - Text: `#182643`
 - Muted text: `#5c6980`
 - Primary accent: `#3556ce`
-- Supporting accents: soft blue, coral and lavender
+- Supporting accents: pale mint, soft blue and coral
 - Typography: self-hosted Manrope and DM Sans variable fonts
 
 Layouts adapt to phone, tablet and desktop widths. Decorative graphics stay separate from text. Motion is limited to small interaction feedback and is reduced when the visitor requests reduced motion.

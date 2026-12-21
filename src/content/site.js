@@ -5,7 +5,8 @@ export const site = {
   headline: 'Robotics, AI and software.',
   strapline: 'Projects across robotics, AI and software by Vivek Vala.',
   intro: 'I’m Vivek. My work spans robotics, AI, workflow systems and software integration.',
-  background: 'I’ve worked with two startups and have three years of experience with real-world projects and company work across AI, robotics and automation.',
+  background: 'I have three years of experience on real-world projects and company work. I worked with MicroFactory on early prototypes and simulation, and with TextSidekick on AI integration.',
+  experienceSummary: 'Three years of experience on real-world projects and company work.',
   email: 'vivekvala562@gmail.com',
   github: 'https://github.com/VivekVRobo',
   linkedin: '',
@@ -20,8 +21,8 @@ export const capabilities = [
   ['Robotics & control', 'ROS 2, SLAM, Gazebo, kinematics, motion planning and simulation'],
   ['Embedded & electronics', 'Arduino, ESP32, C++, sensors, motor control and KiCad'],
   ['AI & LLM systems', 'AI agents, local LLMs, dialogue systems, memory and tool orchestration'],
-  ['Automation & integration', 'Workflow systems, process automation, APIs and LLM integrations'],
-  ['Computer vision', 'OpenCV, image processing, segmentation, object detection and gesture interaction'],
+  ['Automation & integration', 'Workflow systems, n8n, process automation, APIs and LLM integrations'],
+  ['Computer vision', 'OpenCV, image processing, HSV segmentation, object detection and contour analysis'],
   ['Software systems', 'Python, C++, Flask, SQLite, networking, Git and automated testing'],
 ];
 
@@ -184,7 +185,10 @@ export const projects = projectData.map((project, i) => ({
 }));
 
 // The user confirmed the degree, college and broad experience; specific company names and job titles remain unspecified.
-export const experience = [{ role: 'Project and startup experience', org: 'Worked with two startups', period: '3 years of experience', detail: 'Real-world projects and company work across AI, robotics, workflow systems, automation, LLMs and API integrations.' }];
+export const experience = [
+  { role: 'Prototyping & simulation', org: 'MicroFactory', period: '', detail: 'Worked on early prototypes and simulation.' },
+  { role: 'AI integration', org: 'TextSidekick', period: '', detail: 'Worked on AI integration.' },
+];
 export const education = [{ role: 'B.E. in Robotics and Automation', org: 'Government Engineering College, Gandhinagar', period: '', detail: '' }];
 export const labProjects = [];
 

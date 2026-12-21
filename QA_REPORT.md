@@ -1,29 +1,15 @@
-# QA Report — v6
+# Redesign QA
 
-## Passed in this environment
+## Verified in the development preview
 
-- `node scripts/validate-content.mjs`
-  - 10 case studies
-  - 7 Lab entries
-  - 10 unique project routes
-- JS/JSX syntax/transpile audit using the available TypeScript compiler
-  - 33 files
-  - 0 syntax/transpile errors
-- Relative/local import resolution
-  - 0 failures
-- CSS parse audit with `tinycss2`
-  - 0 top-level parse errors
+- A clean `npm ci` and `npm run build` completed with Vite.
+- Content validation checks unique project and note routes, required fields, repository URLs and selected evidence boundaries.
+- The main routes, three note routes, studio and all 11 project routes rendered in the browser.
+- Project search and category filters returned the expected results.
+- The local editor saved and displayed a temporary introduction and multiline project tags; the test values were restored afterward.
+- The final light design was reviewed at 390 px and 768 px in browser frames. The phone menu, project navigation and category filter were exercised.
+- The degree, college, three years of experience and work with two startups were supplied by the portfolio owner. Specific company names and job titles were not added.
 
-## Runtime build status
+## Remaining checks
 
-This environment does not contain the project's npm dependency tree. A dependency-backed `vite build` and real-browser WebGL visual QA therefore still need to be run after `npm install` on a normal development machine.
-
-Recommended final commands:
-
-```bash
-npm install
-npm run build
-npm run preview
-```
-
-Then inspect desktop wheel feel, trackpad behavior, mobile fallback, project scene framing, and the `/studio` editor in Chrome/Edge/Firefox.
+The local reconstruction used for preview did not include the original large arm-demo video or its poster. Those assets are present in the existing repository and must be checked in the resulting deployment. Real-device, browser-matrix, contact-email submission and print-output testing were not performed in this pass.

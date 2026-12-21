@@ -20,14 +20,9 @@ export function RouterProvider({ children }) {
     navigate: (to) => {
       const next = normalize(to);
       if (next === path) { window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
-      const commit = () => {
-        window.history.pushState({}, '', next);
-        setPath(next);
-        window.scrollTo({ top: 0, behavior: 'auto' });
-      };
-      const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-      if (!reduced && document.startViewTransition) document.startViewTransition(commit);
-      else commit();
+      window.history.pushState({}, '', next);
+      setPath(next);
+      window.scrollTo({ top: 0, behavior: 'auto' });
     },
   }), [path]);
   return <RouterContext.Provider value={value}>{children}</RouterContext.Provider>;
@@ -44,3 +39,4 @@ export function Link({ to, className = '', children, onClick, ...rest }) {
     router.navigate(to);
   }} {...rest}>{children}</a>;
 }
+

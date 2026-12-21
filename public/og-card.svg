@@ -1,10 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
-  <rect width="1200" height="630" fill="#f4f0e8"/>
-  <circle cx="930" cy="170" r="210" fill="#a9bbc4" opacity=".34"/>
-  <circle cx="1020" cy="420" r="250" fill="#d7c7ae" opacity=".38"/>
-  <circle cx="845" cy="405" r="145" fill="none" stroke="#343536" stroke-opacity=".14" stroke-width="2"/>
-  <text x="82" y="110" font-family="Arial, sans-serif" font-size="24" letter-spacing="5" fill="#686a66">ROBOTICS · AUTONOMY · INTELLIGENT SYSTEMS</text>
-  <text x="78" y="310" font-family="Arial, sans-serif" font-size="122" font-weight="500" letter-spacing="-7" fill="#242624">Vivek Vala.</text>
-  <text x="84" y="385" font-family="Arial, sans-serif" font-size="32" fill="#555753">Robotics &amp; Automation Engineer</text>
-  <text x="84" y="470" font-family="Arial, sans-serif" font-size="27" fill="#686a66">Systems that move between software and the physical world.</text>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630"><rect width="1200" height="630" fill="#eaf5ef"/><circle cx="960" cy="280" r="180" fill="none" stroke="#b0c2ec" stroke-width="2"/><circle cx="960" cy="280" r="120" fill="none" stroke="#b0c2ec" stroke-width="2"/><circle cx="960" cy="280" r="60" fill="#3655c6"/><text x="80" y="130" fill="#4d67b1" font-family="Arial,sans-serif" font-size="21" font-weight="700" letter-spacing="5">ROBOTICS / AI / SOFTWARE</text><text x="72" y="285" fill="#182643" font-family="Arial,sans-serif" font-size="110" font-weight="700" letter-spacing="-6">Vivek Vala.</text><text x="80" y="365" fill="#5b6c87" font-family="Arial,sans-serif" font-size="30">Projects across robotics, AI and software.</text><rect x="80" y="480" width="195" height="54" rx="27" fill="#3556ce"/><text x="116" y="515" fill="#fff" font-family="Arial,sans-serif" font-size="18" font-weight="700" letter-spacing="2">PORTFOLIO</text></svg>

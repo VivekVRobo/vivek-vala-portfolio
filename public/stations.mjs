@@ -24,7 +24,7 @@ export function workstation(T,{group,mat,box,cyl,part,steel,iron,black,orange},s
   box(bed,dark,0,-.095,0,.39,.019,.245,.003)
   box(bed,orange,-.124,-.06,.149,.058,.010,.001)
   const test=box(root,orange,0,.035,0,.024,.07,.024,.001)
-  const holder=group(root)
+  const holder=group(root),clamps=group(holder)
   const deck=group(holder)
   if(!laser){
     box(deck,iron,0,-.039,0,.33,.046,.209,.002)
@@ -36,18 +36,19 @@ export function workstation(T,{group,mat,box,cyl,part,steel,iron,black,orange},s
   for(const side of [-1,1]){
     const x=side*(board?.092:.135),span=board?.036:.062
     for(const z of [-span,span]){
-      box(holder,black,x+.005*side,-.002,z,.017,.011,.026,.002)
-      box(holder,blue,x,.009,z,.034,.012,.028,.002)
-      cyl(holder,iron,x+.005*side,.017,z,.008,.005)
-      cyl(holder,steel,x+.005*side,.022,z,.006,.006)
-      cyl(holder,black,x+.005*side,.025,z,.003,.001)
-      box(holder,dark,x-.012*side,.0015,z,.009,.003,.023)
+      box(clamps,black,x+.005*side,-.002,z,.017,.011,.026,.002)
+      box(clamps,blue,x,.009,z,.034,.012,.028,.002)
+      cyl(clamps,iron,x+.005*side,.017,z,.008,.005)
+      cyl(clamps,steel,x+.005*side,.022,z,.006,.006)
+      cyl(clamps,black,x+.005*side,.025,z,.003,.001)
+      box(clamps,dark,x-.012*side,.0015,z,.009,.003,.023)
     }
   }
   const marks=[],guide=[],lands=[],fillets=[],nets=[]
   const gold=mat(0xffb438,.39,.38),tin=mat(0xd4dce3,.65,.21)
   const hot=lit(0xff7d17),ice=lit(0x7deaff),white=lit(0xfffff0),mark=mat(0x313032,.16)
-  let slug,sheet,bead,trace,light,spot,contact
+  let slug,sheet,bead,trace,light,spot,contact,wire,glow
+  const tint=[]
   const sparks=[]
   if(board){
     const resin=mat(0x075942,.09,.54),traceMat=mat(0x54a580,.1,.5)
@@ -87,12 +88,18 @@ export function workstation(T,{group,mat,box,cyl,part,steel,iron,black,orange},s
       lands.push(cyl(network,gold,0,-.0008,.014,.004,.0016))
       fillets.push(cyl(network,tin,0,.0008,.014,.0039,.0016,'y',.0016))
     }
+    wire=cyl(root,tin,0,.00165,0,.00043,.0036)
+    wire.rotation.z=-.57
     contact=lit(0xff8833)
     spot=cyl(root,contact,0,.0002,0,.003,.0004)
   }else{
     if(weld){
       for(const s of [-1,1])box(deck,silver,0,-.003,s*.043,.26,.006,.084,.0006)
       box(deck,black,0,-.004,0,.26,.002,.002)
+      // Illustrative heat tint alongside the deposit, scaled by line energy.
+      for(const color of [0x88705a,0x60596b,0x485065]){
+        tint.push(box(root,mat(color,.42,.5),0,0,0,1,.00012,1))
+      }
       bead=cyl(root,iron,0,.0002,0,.5,1,'x')
       for(let i=0;i<100;i++){
         const beadlet=cyl(root,i%3?steel:silver,0,.0002,0,.5,1,'x')
@@ -121,6 +128,7 @@ export function workstation(T,{group,mat,box,cyl,part,steel,iron,black,orange},s
         return part(root,g,material,0,0,0)
       }
       sheet=extrude(shape,silver)
+      sheet.userData.fixed=true
       slug=extrude(insert,silver)
       for(let i=0;i<128;i++){
         const [x,z]=slot(i/128),[u,v]=slot((i+1)/128)
@@ -132,6 +140,9 @@ export function workstation(T,{group,mat,box,cyl,part,steel,iron,black,orange},s
     for(let i=0;i<48;i++)guide.push(cyl(root,blue,0,.0001,0,.0009,.0003))
     trace=group(root)
     const h=weld?.004:.002
+    glow=cyl(trace,new T.MeshBasicMaterial({color:weld?0x53cafa:0xff6f1f,opacity:.35,
+      transparent:true,depthWrite:false}),0,.00065,0,weld?.009:.004,.0003)
+    glow.castShadow=false
     cyl(trace,white,0,h/2,0,.0009,h)
     cyl(trace,weld?ice:hot,0,.00065,0,weld?.0048:.0027,.0009)
     cyl(trace,white,0,.0012,0,weld?.003:.0015,.0005)
@@ -144,7 +155,7 @@ export function workstation(T,{group,mat,box,cyl,part,steel,iron,black,orange},s
       sparks.push(spark)
     }
   }
-  for(const g of [bed,deck])g.traverse(o=>{if(o.isMesh)o.userData.fixed=true})
+  for(const g of [bed,deck,clamps])g.traverse(o=>{if(o.isMesh)o.userData.fixed=true})
   return {root,update(c){
     const {tcp}=c.arm,[size]=c.params,t=c.elapsed*DT
     const stop=c.fixtures.find(b=>b.test)
@@ -162,6 +173,9 @@ export function workstation(T,{group,mat,box,cyl,part,steel,iron,black,orange},s
         fillets[i].position.y=.0008*fillets[i].scale.y
         lands[i].material=c.heat[i]>217?hot:gold
       }
+      wire.visible=c.active&&c.heat[c.pad]>=220&&c.fill[c.pad]<1
+      wire.position.x=tcp.x-origin.x+.00148
+      wire.position.z=tcp.z-origin.z
       spot.position.x=tcp.x-origin.x
       spot.position.z=tcp.z-origin.z
       spot.visible=c.active&&c.fill[c.pad]<.05
@@ -173,6 +187,9 @@ export function workstation(T,{group,mat,box,cyl,part,steel,iron,black,orange},s
       const depth=size/1000
       sheet.position.y=-depth
       slug.position.y=-depth-c.drop
+      // Keep the released insert clear of the aperture as it drops.
+      slug.scale.x=c.separated?1-.00016/.074:1
+      slug.scale.z=c.separated?1-.00016/.038:1
       sheet.scale.y=slug.scale.y=depth
       deck.position.y=-depth
       marks.forEach((m,i)=>{
@@ -181,6 +198,11 @@ export function workstation(T,{group,mat,box,cyl,part,steel,iron,black,orange},s
       })
     }else{
       const len=size/1000, dia=c.width/1000
+      tint.forEach((m,i)=>{
+        m.visible=done>0
+        m.position.set((done-1)*len/2,.00009+i*.00009,0)
+        m.scale.set(Math.max(.00001,done*len),1,dia+(.010-.003*i)*Math.sqrt(c.input/.224))
+      })
       bead.visible=done>0
       bead.position.x=(done-1)*len/2
       bead.scale.set(dia,Math.max(.00001,done*len),dia)
@@ -201,6 +223,7 @@ export function workstation(T,{group,mat,box,cyl,part,steel,iron,black,orange},s
     if(!c.active)return
     trace.position.set(tcp.x-origin.x,0,tcp.z-origin.z)
     const intensity=weld?c.input/.224:Math.min(1.5,c.line/14)
+    glow.scale.setScalar(Math.min(1.6,Math.sqrt(intensity)))
     light.intensity=.018*intensity
     sparks.forEach((s,i)=>{
       const age=(t+i*.0217)%.14

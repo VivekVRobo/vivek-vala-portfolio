@@ -27,7 +27,7 @@ async function load(){
   let job='pick'
   const params=Object.fromEntries(Object.entries(jobs).map(([key,spec])=>[key,spec.controls.map(row=>row[4])]))
   const massByTool={pick:1025,...Object.fromEntries(Object.entries(jobs).map(([key,spec])=>[key,spec.grams]))}
-  const draw=()=>render(cell,az,alt,zoom,el("inspect").value)
+  const draw=()=>render(cell,az,alt,zoom,el("inspect").value,running)
   function display(){
     say('phase',cell.elapsed||cell.fault?cell.phase:'Ready')
     say('loadMeter','Shoulder  '+cell.tau[1].toFixed(1)+' N·m')
@@ -98,7 +98,7 @@ async function load(){
   function animate(now){
     frame=0
     if(!running||!visible||document.hidden)return
-    if(prev)debt+=Math.min(.15,(now-prev)/1000)*Number(el('rate').value)
+    if(prev)debt+=Math.min(.32,(now-prev)/1000)*Number(el('rate').value)
     prev=now
     while(debt>=DT&&!cell.done){
       cell.step()

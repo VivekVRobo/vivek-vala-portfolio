@@ -58,7 +58,7 @@ export function displayJob(c,say){
     hint=c.separated?'The slot opened and the insert fell into the tray.':c.enough?'Laser head · The insert drops when the path closes.':'Too little energy for this thickness. The insert stays in place.'
   }else{
     readings=[c.formed+' / '+size,Math.round(c.heat[c.pad])+' °C',(c.pad+1)+' / '+size,Math.round(c.hottest)+' °C']
-    hint=done?(c.formed===size?'All pads received a full solder deposit.':'Some pads cooled before a full deposit formed. Try a longer contact.'):'Soldering iron · Hold each pad at 220 °C for 0.35 s to fill it.'
+    hint=done?(c.formed===size?'All pads received a full solder deposit.':'Incomplete deposits. Try a longer contact or a hotter tip.'):'Soldering iron · Hold each pad at 220 °C for 0.35 s to fill it.'
   }
   if(dry)hint=done?'Dry run complete. The workpiece is unchanged.':'Dry run · Motion only. Process power is off.'
   if(c.obstacle)hint='A stop blocks the tool on approach. Watch the clearance guard.'

@@ -152,12 +152,13 @@ export function createView(canvas,software){
   })
   const focus=new V(0,.60,.20)
   const stations=new Map()
-  let w,h
-  return (cell,azimuth,elevation,zoom,inspect)=>{
-    if(w!==canvas.clientWidth||h!==canvas.clientHeight){
+  let w,h,playing
+  return (cell,azimuth,elevation,zoom,inspect,running=false)=>{
+    if(w!==canvas.clientWidth||h!==canvas.clientHeight||(software&&playing!==running)){
+      playing=running
       w=canvas.clientWidth;h=canvas.clientHeight
       renderer.setPixelRatio(Math.min(devicePixelRatio,1.6))
-      renderer.setSize(w,h,false)
+      renderer.setSize(w,h,software?running:false)
     }
     const aspect=w/h,{points,tcp}=cell.arm
     const job=cell.job
@@ -177,7 +178,7 @@ export function createView(canvas,software){
       const full=Math.max(.78,.94/aspect)
       const close=board?Math.max(.083,.117/aspect):Math.max(.135,.178/aspect)
       size=full*(close/full)**mix
-      elevation+=mix*.44
+      elevation=Math.min(1.52,elevation+mix*.44)
       azimuth+=mix*.37
     }else{
       focus.set(0,.60,.20)

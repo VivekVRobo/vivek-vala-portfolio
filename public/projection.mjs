@@ -1,13 +1,24 @@
 // Software rasterizer for browsers without WebGL2. It shares the actual
 // castings, all six axes, camera projections and guards with the GPU path.
 export function projection(T,canvas){
-  const ctx=canvas.getContext('2d',{alpha:false})
+  const ctx=canvas.getContext('2d',{alpha:false,willReadFrequently:true})
   const view=new T.Matrix4(),mvp=new T.Matrix4(),normal=new T.Matrix3()
   const point=new T.Vector3(),eye=new T.Vector3(),sun=new T.Vector3(-2,4,2).normalize()
   const halfway=new T.Vector3(),shadowMatrix=new T.Matrix4()
   const projectToBed=new T.Matrix4().set(1,.5,0,0, 0,0,0,0, 0,-.5,1,0, 0,0,0,1)
   let w,h,dpr,frame,depth,base,baseDepth,key,bytes
   const work=new WeakMap()
+  // Test local bounds against the four screen planes before rasterizing
+  // the triangle data. Macro views leave most of the arm outside the frame.
+  function outside(g,e){
+    if(!g.boundingBox)g.computeBoundingBox()
+    const {min,max}=g.boundingBox
+    for(let i=0;i<2;i++)for(let s=-1;s<=1;s+=2){
+      const a=e[3]+s*e[i],b=e[7]+s*e[4+i],c=e[11]+s*e[8+i]
+      if(a*(a>0?max.x:min.x)+b*(b>0?max.y:min.y)+c*(c>0?max.z:min.z)+e[15]+s*e[12+i]<0)return true
+    }
+    return false
+  }
   function bed(station){
     const id=station+view.elements.join()
     if(key===id)return false
@@ -44,9 +55,10 @@ export function projection(T,canvas){
   function draw(mesh,shadow){
     const g=mesh.geometry,m=mesh.material
     const xyz=g.attributes.position.array,n=g.attributes.normal.array,ix=g.index?.array
+    mvp.multiplyMatrices(shadow?shadowMatrix:view,mesh.matrixWorld)
+    if(outside(g,mvp.elements))return
     if(!work.has(g))work.set(g,new Float32Array(xyz.length*2))
     const screen=work.get(g)
-    mvp.multiplyMatrices(shadow?shadowMatrix:view,mesh.matrixWorld)
     normal.getNormalMatrix(mesh.matrixWorld)
     const e=mvp.elements,l=normal.elements
     const color=m.color.getHex(),r=color>>16,green=(color>>8)&255,b=color&255
@@ -107,8 +119,9 @@ export function projection(T,canvas){
   return {
     shadowMap:{},
     setPixelRatio(value){dpr=value},
-    setSize(width,height){
-      dpr=Math.min(Math.max(dpr,1.25),Math.sqrt(950000/(width*height)))
+    setSize(width,height,moving){
+      const maxPixels=moving?310000:950000
+      dpr=Math.min(Math.max(dpr,1.25),Math.sqrt(maxPixels/(width*height)))
       w=canvas.width=Math.max(1,Math.round(width*dpr))
       h=canvas.height=Math.max(1,Math.round(height*dpr))
       frame=ctx.createImageData(w,h)
@@ -124,6 +137,9 @@ export function projection(T,canvas){
       camera.getWorldDirection(eye).negate()
       halfway.addVectors(eye,sun).normalize()
       const refresh=bed(scene.userData.station)
+      // Floor shadows do not fall on top of the workpiece. In a close
+      // view the fixture fills the shot, so skip the extra floor pass.
+      const shadows=camera.fov>5
       const fixed=[],opaque=[],overlays=[]
       scene.traverseVisible(obj=>{
         if(!obj.isMesh||obj.name==='lane'||obj.name==='bed')return
@@ -133,7 +149,7 @@ export function projection(T,canvas){
         else opaque.push(obj)
       })
       if(refresh){
-        for(const obj of fixed)draw(obj,true)
+        if(shadows)for(const obj of fixed)draw(obj,true)
         for(const obj of fixed)draw(obj,false)
         base=bytes.slice()
         baseDepth=depth.slice()
@@ -141,7 +157,7 @@ export function projection(T,canvas){
         bytes.set(base)
         depth.set(baseDepth)
       }
-      for(const obj of opaque)draw(obj,true)
+      if(shadows)for(const obj of opaque)draw(obj,true)
       for(const obj of opaque)draw(obj,false)
       for(const obj of overlays)draw(obj,false)
       ctx.putImageData(frame,0,0)

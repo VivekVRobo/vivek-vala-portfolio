@@ -3,7 +3,7 @@ import {work,notes} from './work.mjs'
 const host='https://vivek-vala-portfolio.vercel.app'
 const git='https://github.com/VivekVRobo'
 const email='vivekvala562@gmail.com'
-const intro='I build robotic arms and write the software that controls them. I also work on AI tools for manufacturing.'
+const intro='I build robotic arms and write their control software. I also develop AI tools for manufacturing.'
 const pages=[]
 rmSync('dist',{recursive:true,force:true})
 cpSync('public','dist',{recursive:true})
@@ -51,7 +51,7 @@ const demo=`<dialog id="demo" aria-labelledby="demoTitle">
     <form method="dialog"><button autofocus aria-label="Close video"><svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path d="m5 5 14 14M5 19 19 5"/></svg></button></form>
   </div>
   <video controls playsinline preload="none" aria-label="Glove and robotic arm moving together on a desk" src="${recording}"></video>
-  <div class="demoBar">${link('View project',path(work[0]))}</div>
+  <div class="demoBar">${link('See how the glove controls the arm',path(work[0]))}</div>
 </dialog>`
 function site(route,title,content,desc=intro) {
   const home=route==='/'
@@ -94,13 +94,13 @@ const selected=work.slice(0,3).map((p,i)=>`<a class="feature" href="${path(p)}">
 <div><h3>${p.name}</h3>${icon()}</div><p>${p.summary}</p></a>`).join('')
 const experience=`<div class="jobs">
 <article><h3>MicroFactory</h3><p>I built a robotic arm prototype with three degrees of freedom and simulated how its joints move together.</p></article>
-<article><h3>TextSidekick</h3><p>I worked on AI integration for manufacturing, automating steps that rely on machining and tooling knowledge.</p></article></div>`
+<article><h3>TextSidekick</h3><p>I integrated AI tools into manufacturing workflows that use machining and tooling data.</p></article></div>`
 const school='B.E. in Robotics and Automation'
 const college='Government Engineering College, Gandhinagar'
-const noteRow=(n,i)=>`<a class="row note" href="/blog/${n.id}"><small>${num(i)}</small><div><h3>${n.name}</h3><p>${n.summary}</p></div>${icon()}</a>`
+const noteRow=n=>`<a class="row note" href="/blog/${n.id}"><div><h3>${n.name}</h3><p>${n.summary}</p></div>${icon('right')}</a>`
 site('/','',`<section class="hero">
 <div class="wrap"><div class="identity">
-<h1>Vivek Vala<span>.</span></h1>
+<h1>Vivek Vala<span aria-hidden="true">.</span></h1>
 <p>${intro}</p>
 <div class="pair">${button('View projects','#work','down')}
 <a class="link watch" href="${recording}" aria-haspopup="dialog" aria-controls="demo"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10 7.5v9l7-4.5Z" fill="currentColor"/></svg>Watch arm demo</a></div>
@@ -109,7 +109,7 @@ site('/','',`<section class="hero">
 </section>${demo}
 <div class="wrap">
 <section id="work">${section('Selected work','All 11 projects','/projects')}<div class="features">${selected}</div></section>
-<section class="split block"><div><h2>Experience</h2>${link('View résumé','/resume')}</div>${experience}</section>
+<section class="split block career">${section('Experience','Résumé','/resume')}${experience}</section>
 <section class="block">${section('Project notes','All notes','/blog')}${notes.slice(0,2).map(noteRow).join('')}</section>
 </div>`)
 

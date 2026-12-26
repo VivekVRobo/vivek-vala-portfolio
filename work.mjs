@@ -2,7 +2,7 @@
 export const work = [
   {
     id:'gesture-controlled-robotic-arm',
-    summary:'A glove sends wrist movements over a radio link to drive the servos on a desktop arm.',
+    summary:'When I tilt my wrist, a sensor on my glove tells the arm across the desk how to move.',
     name:'Gesture-controlled arm', group:'Robotics', tools:'Arduino, C++, MPU6050, nRF24L01',
     lead:'I used a glove as the controller for a small robotic arm. Tilt the glove and the servos move.',
     title:'From my wrist to the servos',
@@ -12,7 +12,7 @@ export const work = [
   },
   {
     id:'slam-robot-ros2',
-    summary:'I compared a robot’s estimated path with the route Gazebo recorded during a simulation.',
+    summary:'In one Gazebo run, I measured 2.33 cm of RMS position error across 444 samples.',
     name:'Mapping with ROS 2', group:'Robotics', tools:'ROS 2, Gazebo, SLAM, LiDAR',
     lead:'When a robot estimates its own position, how far is it from where it actually went?',
     title:'Two paths through Gazebo',
@@ -22,7 +22,7 @@ export const work = [
   },
   {
     id:'universal-brain',
-    summary:'A local AI assistant saves its progress so it can resume an interrupted task.',
+    summary:'My local AI assistant saves checkpoints so it can pick up where it stopped.',
     name:'Universal Brain', group:'AI', tools:'Python, local LLMs, agent tools',
     lead:'If a local AI assistant stops halfway through a task, what should it remember when it starts again?',
     title:'Keeping track of unfinished work',
@@ -116,7 +116,7 @@ export const notes = [
   {
     id:'reading-a-slam-trajectory',
     summary:'What 444 position samples tell me about one simulated robot journey.',
-    name:'What does 2.33 cm of error mean?', links:[1],
+    name:'What does 2.33 cm of error mean?', links:[1],
     copy:[
       'On the plot from my Gazebo run, the orange and blue paths almost sit on top of each other. Zoom in and you can see small gaps, especially as the robot turns.',
       'The blue line shows where the simulator placed the robot. The orange line shows where the robot estimated it was. To compare the shapes of the two paths, I first need them in the same coordinate frame.',

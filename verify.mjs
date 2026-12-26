@@ -32,9 +32,13 @@ console.log(files.length+' pages checked, including '+work.length+' projects, '+
 // Cross-check the interactive side view by reconstructing its endpoint.
 const {solve,limit,L,H}=await import('./public/kinematics.mjs')
 assert.equal(solve(201,H),null)
+const [left,top,width,height]=home.match(/class="mechanism" viewBox="([^"]+)"/)[1].split(' ').map(Number)
+const fits=(x,y,r)=>x-r>=left && x+r<=left+width && y-r>=top && y+r<=top+height
 for(let x=0;x<=240;x+=2) for(let z=0;z<=260;z+=2){
   const [r,h]=limit(x,z)
   const {shoulder,elbow,joint}=solve(r,h)
+  assert(fits(joint[0],H-joint[1],12),'Elbow outside the side view')
+  assert(fits(r,H-h,14),'Visible target outside the side view')
   assert(Math.abs(joint[0]+L*Math.cos(shoulder+elbow)-r)<1e-8)
   assert(Math.abs(joint[1]+L*Math.sin(shoulder+elbow)-h)<1e-8)
 }

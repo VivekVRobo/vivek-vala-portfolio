@@ -9,12 +9,12 @@ const strut=(id,angle,w)=>`<g id="${id}" transform="rotate(${angle})">
 </g>`
 const pos=solve(135,85),deg=r=>180*r/Math.PI
 export const rig=`<div class="rig" data-rig>
-<svg class="mechanism" viewBox="-60 -218 300 260" role="img" aria-label="Side view of the arm with two 100 millimetre links. Move the orange target to reposition its tip.">
+<svg class="mechanism" viewBox="-100 -225 330 270" role="img" aria-label="Side view of the arm with two 100 millimetre links. Move the orange target to reposition its tip.">
 <defs>
  <pattern id="points" width="12.5" height="12.5" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r=".5" fill="#77766f"/></pattern>
  <linearGradient id="alloy" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fffef6"/><stop offset=".19" stop-color="#cecec8"/><stop offset=".56" stop-color="#92948e"/><stop offset=".9" stop-color="#dddcd6"/><stop offset="1" stop-color="#73736f"/></linearGradient>
 </defs>
-<rect x="-60" y="-218" width="300" height="260" fill="url(#points)"/>
+<rect x="-100" y="-225" width="330" height="270" fill="url(#points)"/>
 <g fill="none" stroke="#888982" stroke-width=".55">
  <path d="M-44 30H225 M0 30V-201" stroke-dasharray="2 3"/>
  <path d="M0 -200A200 200 0 0 1 200 0" stroke-dasharray="3 3"/>
@@ -24,7 +24,7 @@ export const rig=`<div class="rig" data-rig>
 <g fill="url(#alloy)" stroke="#161615"><path d="M-16 24L-11 -3H11L16 24Z"/><rect x="-21" y="20" width="42" height="6" rx="1"/><rect x="-25" y="26" width="50" height="4" rx="1"/></g>
 ${strut('upper',-deg(pos.shoulder),12)}
 <g id="pivot" transform="translate(${pos.joint[0]} ${30-pos.joint[1]})">${strut('lower',-deg(pos.shoulder+pos.elbow),9)}</g>
-<g id="target" transform="translate(135 -55)"><circle r="20" fill="transparent"/><circle r="13" stroke="#ff703b" fill="#ff561830"/><circle r="7" fill="#ff591e" stroke="#fff2df" stroke-width="1.5"/><path d="M-3 0H3M0 -3V3" stroke="white"/></g>
+<g id="target" transform="translate(135 -55)"><circle r="28" fill="transparent"/><circle r="13" stroke="#ff703b" fill="#ff561830"/><circle r="7" fill="#ff591e" stroke="#fff2df" stroke-width="1.5"/><path d="M-3 0H3M0 -3V3" stroke="white"/></g>
 </svg>
 <div class="rigControls" hidden>
  <label>Reach <output for="reach">135 mm</output><input id="reach" type="range" min="20" max="200" value="135"></label>

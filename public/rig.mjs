@@ -25,8 +25,13 @@ if(root){
  }
  svg.onpointerdown=e=>{
    if(!e.isPrimary||e.button!==0)return
+   // Off the handle, allow a vertical swipe to scroll past the diagram.
+   if(e.pointerType==='touch'&&!get('#target').contains(e.target))return
    svg.setPointerCapture(e.pointerId)
    move(e)
+ }
+ svg.onpointerup=e=>{
+   if(e.isPrimary&&e.pointerType==='touch')move(e)
  }
  svg.onpointermove=e=>{if(svg.hasPointerCapture(e.pointerId))move(e)}
  // At the reach envelope, slide along it while keeping the edited axis under the pointer.

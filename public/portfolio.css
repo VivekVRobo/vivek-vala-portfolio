@@ -6,7 +6,7 @@
 .hand{mask-image:linear-gradient(to right,transparent,#000 5%)}
 .feature>div+div{align-items:baseline}
 .feature .arrow{width:19px;height:19px}
-.moreHome{display:grid;grid-template-columns:1fr 1fr;gap:clamp(35px,6vw,96px)}
+.moreHome{display:grid;grid-template-columns:1fr 1fr;column-gap:clamp(35px,6vw,96px)}
 .moreHome .sectionTitle{display:flex;align-items:center;margin-bottom:18px}
 .moreHome .sectionTitle .link{margin:0}
 .moreHome .block{border:0;padding-top:0}
@@ -54,7 +54,7 @@
 #layout:hover{background:#efede6}
 .choices{margin:22px 0 24px;border-bottom:1px solid var(--line)}
 .choices>div{gap:clamp(14px,2.25vw,34px);flex-wrap:wrap}
-.choices button{min-height:48px;color:var(--muted);font-weight:500;position:relative;font-size:16px}
+.choices button{min-width:44px;min-height:48px;color:var(--muted);font-weight:500;position:relative;font-size:16px}
 .choices button:hover,.choices [aria-pressed=true]{color:var(--ink)}
 .choices [aria-pressed=true]:after{content:'';height:2px;background:var(--accent);position:absolute;bottom:-1px;inset-inline:0}
 .choices output{font:500 15px Geist,sans-serif;color:var(--muted);white-space:nowrap}
@@ -62,7 +62,7 @@
 .preview{overflow:hidden;border-radius:9px;aspect-ratio:320/208;background:#eeeae1;position:relative}
 .preview>*{display:block;width:100%;height:100%;object-fit:cover;transition:transform .42s}
 a:is(:hover,:focus-visible) .preview>*{transform:scale(1.045)}
-#results .project{display:grid;grid-template-columns:1fr auto;align-items:start;gap:14px 8px}
+#results .project{display:grid;grid-template-columns:1fr auto;align-items:start;align-content:start;gap:14px 8px}
 #results .preview{grid-column:1/-1;width:100%}
 .project h2,.skill h2{font-size:clamp(20px,1.7vw,26px);line-height:1.16;text-wrap:pretty}
 .project p,.skill p{font-size:16px;line-height:1.46;margin-top:6px;text-wrap:pretty}
@@ -125,6 +125,13 @@ a:is(:hover,:focus-visible) .preview>*{transform:scale(1.045)}
 #mail input,#mail textarea{border-color:#bdb8ab}
 #mail p{font-size:15px}
 @media(min-width:841px){
+ @supports (grid-template-rows:subgrid){
+  .moreHome .block{display:grid;grid-row:span 3;grid-template-rows:subgrid;row-gap:0}
+  .moreHome .jobs{display:contents}
+  .moreHome .jobs article:first-child{border-bottom:0}
+  .moreHome .jobs article+article{border-top:1px solid var(--line)}
+  .moreHome .note p{margin-top:6px}
+ }
  .experience .split{grid-template-columns:1fr 2.2fr}
  .experience .jobs{display:grid;grid-template-columns:1fr 1fr;gap:4vw}
  .experience .jobs article+article{padding:0;border:0;margin:0}
@@ -134,7 +141,7 @@ a:is(:hover,:focus-visible) .preview>*{transform:scale(1.045)}
  .caseLayout{gap:30px}
  .caseLayout .rig{grid-template-columns:1fr;gap:10px}
  .caseLayout .mechanism{max-height:260px}
- .moreHome{gap:28px}
+ .moreHome{column-gap:28px}
 }
 @media(max-width:840px){
  .moreHome,.reading,.bio,.caseLayout,.contact .article{grid-template-columns:minmax(0,1fr)}
@@ -145,12 +152,8 @@ a:is(:hover,:focus-visible) .preview>*{transform:scale(1.045)}
  .firstStory .print{grid-row:span 2}
  .firstStory p{align-self:start}
  .caseLayout aside{grid-row:2}
- .caseLayout aside .preview{display:none}
  .caseLayout aside p{margin-bottom:0}
-
-
  .caseLayout:has(aside .preview) aside{display:contents}
-
  .caseLayout:has(aside .preview){display:flex;flex-direction:column;gap:12px}
  .caseLayout:has(aside .preview) .preview{display:block;max-width:none;order:-2;aspect-ratio:320/208;margin:0 auto 8px;width:min(100%,470px)}
  .caseLayout:has(aside .preview) .prose{order:-1}
@@ -160,6 +163,7 @@ a:is(:hover,:focus-visible) .preview>*{transform:scale(1.045)}
  .bio figure{grid-row:auto}
  .bio .pair{gap:16px}
  .bio .lead{margin-bottom:8px}
+ .menu{min-width:44px;justify-content:end}
  .choices>div{gap:0 14px}
  .choices button{font-size:15px}
  .skill{grid-template-columns:105px 1fr;gap:6px 16px}
@@ -186,15 +190,18 @@ a:is(:hover,:focus-visible) .preview>*{transform:scale(1.045)}
  .mechanism{max-height:245px}
  .rigControls,.workbench .rigControls{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 14px}
  .rigControls>div{grid-column:1/-1;padding-top:0}
- .rigControls label{font-size:14px;gap:0 4px}
- .rigControls output{font-size:12px}
- .rigControls input[type=range]{height:40px}
+ .rigControls label{font-size:15px;gap:0 4px}
+ .rigControls output{font-size:14px}
+ .rigControls input[type=range]{height:44px}
  .directory{flex-wrap:wrap;gap:16px}
  .tools{width:100%;gap:8px}
  .search,.search input{min-width:0;width:100%}
- .choices{margin:12px 0 16px;display:block;position:relative}
- .choices>div{gap:0 17px}
- .choices output{position:absolute;right:0;top:-99px}
+ .catalog{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;padding-top:26px}
+ .directory,.choices{display:contents}
+ .choices output{grid-area:1/2}
+ .tools,.choices>div,#results,#empty{grid-column:1/-1}
+ .tools{margin-top:14px}
+ .choices>div{gap:0 6px;justify-content:space-between;margin:10px 0 16px;border-bottom:1px solid var(--line)}
  .choices button{font-size:14px;min-height:44px}
  #results{grid-template-columns:1fr;gap:26px}
  #results.list .project{grid-template-columns:80px minmax(0,1fr);gap:14px;align-items:start}
@@ -227,17 +234,18 @@ a:is(:hover,:focus-visible) .preview>*{transform:scale(1.045)}
  .direct{margin:16px 0 0;padding-top:8px}
  .moreHome .sectionTitle{margin-bottom:10px}
 }
+@media(max-width:490px){
+ .choices>div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;background:#eeece6;padding:4px;border:0;border-radius:10px}
+ .choices button{color:#45433e;border-radius:7px}
+ .choices [aria-pressed=true]{background:var(--ink);color:var(--paper)}
+ .choices [aria-pressed=true]:after{content:none}
+}
 @media(max-width:400px){
- .choices>div{column-gap:13px}
- .choices button{font-size:13px}
- .watch span{display:none}
  .sheet .resumeContact{font-size:16px}
  .rigControls label{flex-direction:column;align-items:start}
 }
 @media(max-width:360px){
- .choices>div{display:grid;grid-template-columns:repeat(3,1fr)}
- .choices button{font-size:14px;text-align:left}
- .choices [aria-pressed=true]:after{bottom:5px}
+ .watch span{display:none}
  .rigControls>div{font-size:12px}
  .identity .pair{gap:14px}
 }

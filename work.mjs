@@ -32,7 +32,7 @@ export const work = [
   },
   {
     id:'3dof-robotic-arm',
-    summary:'A Python solver turns target positions into joint angles and checks whether the arm can reach them.',
+    summary:'My Python solver finds the joint angles needed to reach a target.',
     name:'3-DOF arm solver', group:'Robotics', tools:'Python, Arduino, kinematics',
     lead:'I wanted to give an arm a point in space and work out which angles would put its tip there.',
     title:'Choosing a reachable path',
@@ -42,7 +42,7 @@ export const work = [
   },
   {
     id:'cv-object-sorter',
-    summary:'OpenCV tracks coloured objects across a trigger zone to avoid counting the same item twice.',
+    summary:'OpenCV tracks each part as it passes the camera so it gets counted once.',
     name:'Vision-based object sorter', group:'Vision', tools:'Python, OpenCV, Arduino',
     lead:'One object can appear in dozens of video frames. A sorter only needs to respond once.',
     title:'Counting a crossing',

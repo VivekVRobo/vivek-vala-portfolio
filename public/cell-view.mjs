@@ -59,9 +59,11 @@ export function createView(canvas){
     return part(parent,new T.TubeGeometry(path,32,r,9,false),rubber,0,0,0)
   }
   // Machine bed, anchor feet and indexed roller conveyor.
-  const floor=box(scene,mat(0xcccbc6,0,.97),0,-.026,0,30,.05,30)
+  const floor=box(scene,mat(0xb8b8b4,0,.97),0,-.026,0,30,.05,30)
   floor.castShadow=false
-  const grid=new T.GridHelper(12,48,0x989894,0x989894)
+  floor.material.envMapIntensity=.18
+  steel.envMapIntensity=.35
+  const grid=new T.GridHelper(12,48,0x888888,0x888888)
   grid.material.transparent=true
   grid.material.opacity=.15
   scene.add(grid)
@@ -72,7 +74,7 @@ export function createView(canvas){
     box(plate,iron,x,.1,z+.023,.012,.16,.003)
   }
   box(plate,black,0,.183,0,.377,.044,.377,.006)
-  box(plate,steel,0,.211,0,.38,.018,.38,.004)
+  box(plate,mat(0x92999c,.44,.58),0,.211,0,.38,.018,.38,.004)
   for(const x of [-1,1])for(const z of [-1,1]){
     cyl(plate,iron,x*.162,TABLE,z*.162,.008,.002)
     box(plate,orange,x*.066,TABLE,z*.045,.007,.002,.05)
@@ -118,7 +120,10 @@ export function createView(canvas){
   cyl(scene,rubber,0,.098,0,.084,.01)
   cyl(scene,alloy,0,.145,0,.085,.087)
   cyl(scene,polished,0,.113,0,.086,.006)
-  hose(scene,[[0,.064,-.075],[0,.06,-.158],[-.045,.018,-.25],[-.17,.013,-.38],[-.4,.013,-.68],[-.48,.013,-2.8]],.012)
+  hose(scene,[[0,.064,-.075],[0,.06,-.158],[-.045,.018,-.25],[-.12,.01,-.32],[-.16,.008,-.36]],.009)
+  box(scene,satin,-.16,.002,-.36,.128,.006,.102,.003)
+  cyl(scene,black,-.16,.005,-.36,.022,.012)
+  for(const x of [-.21,-.11])for(const z of [-.395,-.325])cyl(scene,iron,x,.006,z,.004,.002)
   cyl(scene,rubber,0,.061,-.097,.02,.047,'z')
   const basis=new V(0,1,0),direction=new V()
   function span(g,a,b){
@@ -128,9 +133,11 @@ export function createView(canvas){
   }
   function bearing(r,len,side=1){
     const g=group(scene)
-    const lip=r*.27
-    cyl(g,alloy,0,len/2,0,r,len+2*lip)
+    const lip=r>.07?r*.80:r*.94
+    const rear=r>.07?r*.65:r*.36
     const face=side===1?len+lip:-lip
+    const bottom=side===1?-rear:len+rear
+    cyl(g,alloy,0,(face+bottom)/2,0,r,len+lip+rear)
     cyl(g,satin,0,face,0,r*1.01,.007)
     cyl(g,rubber,0,face+side*.005,0,r*.968,.005)
     cyl(g,cap,0,face+side*.014,0,r*.959,.017)
@@ -141,14 +148,13 @@ export function createView(canvas){
       cyl(g,iron,x,face+side*.023,z,.0036,.002)
       cyl(g,black,x,face+side*.024,z,.0018,.001)
     }
-    const bottom=side===1?-lip:len+lip
     cyl(g,satin,0,bottom,0,r*.94,.012)
     cyl(g,alloy,0,bottom-side*.008,0,r*.8,.01)
     return g
   }
   function linkTube(l,r){
     const g=group(scene)
-    cyl(g,alloy,0,l/2,0,r,l-.065)
+    cyl(g,alloy,0,l/2,0,r,l-.098)
     for(const s of [-1,1]){
       const at=u=>s===1?u:l-u
       cyl(g,alloy,0,at(.072),0,r*1.12,.057)
@@ -222,7 +228,7 @@ export function createView(canvas){
       renderer.setPixelRatio(Math.min(devicePixelRatio,1.6))
       renderer.setSize(w,h,false)
     }
-    const aspect=w/h, size=Math.max(.744,1.21/aspect)/zoom
+    const aspect=w/h, size=Math.max(.72,1.19/aspect)/zoom
     Object.assign(camera,{left:-size*aspect,right:size*aspect,top:size,bottom:-size})
     camera.position.setFromSphericalCoords(4,pi/2-elevation,azimuth).add(focus)
     camera.lookAt(focus)

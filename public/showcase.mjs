@@ -27,6 +27,7 @@ async function load(){
     say('loadMeter','Shoulder  '+cell.tau[1].toFixed(1)+' N·m')
     say('clock',(cell.elapsed*DT).toFixed(1)+' s')
     say('speed',cell.speed.toFixed(2)+' m/s')
+    say('speedName',cell.issue?'Pre-stop speed':'Tool speed')
     say('stacked',cell.placed+' / 3')
     say('weight',(cell.mass*G).toFixed(2)+' N')
     say('capacity',(2*cell.mu*cell.force).toFixed(2)+' N')
@@ -34,19 +35,20 @@ async function load(){
     say('forceValue',cell.force+' N')
     say('muValue',cell.mu.toFixed(2))
     say('runCell',cell.done?'Run again':running?'Pause':cell.elapsed?'Resume':'Run simulation')
-    el('mass').disabled=!!cell.elapsed
+    el('mass').disabled=!!cell.elapsed&&!cell.done
     el('release').disabled=cell.stage<3||cell.stage>5||!!cell.fault||cell.done
     if(el('xyz')){
       say('xyz',Object.values(cell.arm.tcp).map(n=>Math.round(n*1000)).join(', ')+' mm')
       say('contacts',cell.contacts+' / 2')
       say('gap',Math.round((cell.pads[1].translation().x-cell.pads[0].translation().x-.016)*1000)+' mm')
       say('blockSpeed',length(cell.block.linvel()).toFixed(2)+' m/s')
+      say('blockName',cell.issue?'Block at stop':'Block speed')
       const efficiency=Number(el('eff').value)/100
       say('effValue',el('eff').value+' %')
       say('toolMassValue',el('toolMass').value+' g')
       say('guardStatus',cell.issue||'No collision detected')
       el('guardStatus').classList.toggle('blocked',!!cell.issue)
-      el('toolMass').disabled=!!cell.elapsed
+      el('toolMass').disabled=!!cell.elapsed&&!cell.done
       cell.arm.angles.forEach((v,i)=>{
         say('joint'+i,Math.round(v*180/Math.PI)+'°')
         say('tau'+i,cell.tau[i].toFixed(2))
@@ -55,7 +57,7 @@ async function load(){
         el('bar'+i).style.width=Math.min(100,cell.peak[i]/torqueMax[i]*100)+'%'
       })
     }
-    const hint=cell.issue?cell.issue+' Switch off the test to retry.':cell.fault?cell.fault==='Released'?'You opened the jaws. Reset to try again.':
+    const hint=cell.issue?cell.issue+' · Last clear pose shown.':cell.fault?cell.fault==='Released'?'You opened the jaws. Reset to try again.':
       cell.fault==='Off target'?'The block did not settle on target. Reset to try again.':
       'The block slipped. Increase jaw force or reset for a lighter load.':
       cell.done?'Three stable placements. Reset to change the mass.':

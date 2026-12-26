@@ -3,7 +3,7 @@ export const simSummary='Move three blocks from a conveyor onto a pallet. Change
 export const simCard=`<a class="project" data-group="Robotics" data-search="pick and place pick-and-place ur10e industrial arm torque robotics physics 3d simulation conveyor three.js rapier javascript kinematics" href="${simPath}">
 <div class="preview" aria-hidden="true"><img src="/cell.svg" alt=""></div><div class="projectCopy"><h2>Pick and place</h2><p>Run a UR10e simulation and see how grip, payload and motor torque interact.</p><small>Three.js, Rapier, inverse kinematics</small></div><svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12H20M12 4L20 12L12 20" stroke="currentColor" stroke-width="1.8" fill="none"/></svg></a>`
 const dial=(name,id,min,max,step,value,unit)=>`<label for="${id}">${name}<output id="${id}Value" for="${id}">${value} ${unit}</output></label><input type="range" id="${id}" min="${min}" max="${max}" step="${step}" value="${value}">`
-const metric=(title,id,value)=>`<div><dt>${title}</dt><dd id="${id}">${value}</dd></div>`
+const metric=(title,id,value)=>`<div><dt${id==='speed'?' id="speedName"':id==='blockSpeed'?' id="blockName"':''}>${title}</dt><dd id="${id}">${value}</dd></div>`
 export function showcase(full,link){
  return `<section class="cell" aria-label="Interactive pick and place simulation">
  <div class="cellTitle">${full?'<h1>UR10e pick and place</h1>':'<h2>Pick and place</h2>'}

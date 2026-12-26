@@ -5,10 +5,10 @@ import {makeCastings} from './castings.mjs'
 import {X,Z,TABLE} from './cell.mjs'
 
 const V=T.Vector3, pi=Math.PI
-export function createView(canvas){
-  const context=canvas.getContext('webgl2',{antialias:true,alpha:false})
-  if(!context)return null
-  const renderer=new T.WebGLRenderer({canvas,context,antialias:true})
+export function createView(canvas,software){
+  const context=!software&&canvas.getContext('webgl2',{antialias:true,alpha:false})
+  if(!context&&!software)return null
+  const renderer=software?software(T,canvas):new T.WebGLRenderer({canvas,context,antialias:true})
   renderer.shadowMap.enabled=true
   renderer.shadowMap.type=T.PCFSoftShadowMap
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(26,1,.02,18)
@@ -56,6 +56,7 @@ export function createView(canvas){
   }
   // 100 mm grid, painted operating lane and anchored fixtures.
   const floor=box(scene,mat(0x566373,0,.95),0,-.026,0,4.8,.05,4.8)
+  floor.name="bed"
   floor.castShadow=false
   floor.material.envMapIntensity=.14
   steel.envMapIntensity=.35
@@ -67,6 +68,7 @@ export function createView(canvas){
   const ring=new T.Mesh(new T.RingGeometry(.925,.957,144),stripe)
   ring.position.y=.001
   ring.rotation.x=-pi/2
+  ring.name="lane"
   scene.add(ring)
   const safety=mat(0xffc128,.22,.36)
   const plate=group(scene,-X,0,Z)
@@ -95,6 +97,7 @@ export function createView(canvas){
   }
   for(const z of [-.43,.74])box(scene,iron,X,.085,z,.26,.022,.022)
   for(let i=0;i<31;i++)cyl(scene,steel,X,.182,-.5+i*.044,.02,.28,'x')
+  scene.traverse(obj=>{if(obj.isMesh)obj.userData.fixed=true})
   const carrier=group(scene,X,TABLE-.009,0)
   box(carrier,rubber,0,0,0,.28,.018,.28,.004)
   for(const side of [-1,1])box(carrier,orange,side*.113,.009,0,.006,.001,.25)
@@ -143,7 +146,7 @@ export function createView(canvas){
     for(const s of [-1,1])box(cube,white,0,.012,s*.04,.046,.006,.0005)
     return cube
   })
-  const focus=new V(0,.635,.13)
+  const focus=new V(0,.60,.20)
   let w,h
   return (cell,azimuth,elevation,zoom,inspect)=>{
     if(w!==canvas.clientWidth||h!==canvas.clientHeight){
@@ -157,8 +160,8 @@ export function createView(canvas){
       wrist:[points[5],points[8],.29],jaws:[points[8],tcp,.25]
     }[inspect]
     if(detail)focus.copy(detail[0]).lerp(detail[1],.5)
-    else focus.set(0,.635,.13)
-    const size=(detail?detail[2]*Math.max(1,1/aspect):Math.max(.89,1.29/aspect))/zoom
+    else focus.set(0,.60,.20)
+    const size=(detail?detail[2]*Math.max(1,1/aspect):Math.max(.98,1.29/aspect))/zoom
     camera.aspect=aspect
     camera.fov=2*Math.atan(size/4)*180/pi
     camera.position.setFromSphericalCoords(4,pi/2-elevation,azimuth).add(focus)

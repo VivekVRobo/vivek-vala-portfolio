@@ -16,10 +16,8 @@ async function load(){
   let render
   try{render=createView(canvas)}catch(e){console.warn('3D scene unavailable',e)}
   if(!render){
-    el('inspect').hidden=true
-    if(el('volumes'))el('volumes').parentElement.hidden=true
     const {projection}=await import('./projection.mjs')
-    render=projection(canvas)
+    render=createView(canvas,projection)
   }
   let cell,running=false,frame=0,prev=0,debt=0,visible=true,az=.47,alt=.32,zoom=1,drag
   const draw=()=>render(cell,az,alt,zoom,el("inspect").value)

@@ -1,3 +1,4 @@
+import {showcase,simCard,simPath,simSummary} from './showcase.mjs'
 import {rig} from './arm.mjs'
 import {art} from './previews.mjs'
 import {cpSync,readFileSync,writeFileSync,mkdirSync,rmSync} from 'node:fs'
@@ -9,6 +10,15 @@ const intro='I built a robotic arm that follows my wrist. I also work on robot n
 const pages=[]
 rmSync('dist',{recursive:true,force:true})
 cpSync('public','dist',{recursive:true})
+mkdirSync('dist/vendor',{recursive:true})
+for(const file of ['three.module.min.js','three.core.min.js']){
+  cpSync('node_modules/three/build/'+file,'dist/vendor/'+file)
+}
+cpSync('node_modules/three/LICENSE','dist/vendor/three-license.txt')
+const rounded=readFileSync('node_modules/three/examples/jsm/geometries/RoundedBoxGeometry.js','utf8')
+writeFileSync('dist/vendor/rounded.js',rounded.replace("from 'three'","from './three.module.min.js'"))
+cpSync('node_modules/@dimforge/rapier3d-compat/rapier.mjs','dist/vendor/rapier.mjs')
+
 for (const [folder,file,out] of [
   ['@fontsource-variable/geist','geist-latin-wght-normal','geist'],
   ['@fontsource/ibm-plex-mono','ibm-plex-mono-latin-500-normal','plex']
@@ -71,7 +81,8 @@ function site(route,title,content,desc=intro) {
 ${indexable?`<link rel="canonical" href="${host+route}">`:'<meta name="robots" content="noindex">'}
 <meta property="og:title" content="${esc(pageTitle)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:url" content="${host+route}"><meta property="og:image" content="${host}/media/share.jpg">
 <link rel="preload" as="font" href="/geist.woff2" crossorigin>
-<link rel="stylesheet" href="/printshop.css"><link rel="stylesheet" href="/portfolio.css"><script src="/interactions.js" defer></script>
+<link rel="stylesheet" href="/printshop.css"><link rel="stylesheet" href="/portfolio.css">
+${home||route===simPath?'<link rel="stylesheet" href="/cell.css">':''}<script src="/interactions.js" defer></script>
 </head><body id="top" class="${home?'home':route.split('/')[1]}">
 <a href="#content" class="skip">Skip to content</a>
 <header><div class="wrap bar">${brand}
@@ -111,13 +122,8 @@ site('/','',`<section class="hero">
 <img class="hand" src="/media/grip.webp" fetchpriority="high" width="1536" height="1024" alt="Ink illustration of a mechanical hand holding an orange ball">
 </section>${demo}
 <div class="wrap">
-<section id="work">${section('Selected work','All 11 projects','/projects')}<div class="features">${selected}</div></section>
-<section class="workbench"><div class="benchText">
-<h2>Can the arm reach it?</h2>
-<p>Drag the orange point or adjust the sliders. The shoulder and elbow turn together to put the tip where you want it.</p>
-<p>At full reach, the two links form a straight line. That’s the curved boundary you see here.</p>
-${button('Explore the arm solver',path(work[3]),'right','link')}
-</div>${liveArm}</section>
+<section id="work">${section('Selected work','All 12 projects','/projects')}<div class="features">${selected}</div></section>
+${showcase(false,link)}
 <div class="moreHome"><section class="block career">${section('Experience','Résumé','/resume')}${experience}</section>
 <section class="block">${section('Project notes','All notes','/blog')}${notes.slice(0,2).map(noteRow).join('')}</section></div>
 </div>`)
@@ -128,9 +134,14 @@ site('/projects','Projects',`<div class="wrap catalog">
 <div class="directory"><h1>Projects</h1>
 <div class="tools"><label class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input type="search" placeholder="Search by name or tool" aria-label="Search projects" id="query"></label>
 <button type="button" id="layout" aria-label="List view" aria-pressed="false" title="Switch layout" hidden><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 5h18M3 12h18M3 19h18"/></svg></button></div></div>
-<div class="choices"><div role="group" aria-label="Filter by discipline">${['',...new Set(work.map(p=>p.group))].map(g=>`<button data-filter="${g}" type="button" aria-pressed="${!g}">${g||'All'}</button>`).join('')}</div><output id="count" aria-live="polite">${work.length} projects</output></div>
-<div id="results">${work.map(projectRow).join('')}</div>
-<div id="empty" hidden><p>No matching projects.</p><button class="solid" id="clear">Clear filters</button></div></div>`,'Eleven projects in robotics, electronics, computer vision, AI and software. Search by name, discipline or tool.')
+<div class="choices"><div role="group" aria-label="Filter by discipline">${['',...new Set(work.map(p=>p.group))].map(g=>`<button data-filter="${g}" type="button" aria-pressed="${!g}">${g||'All'}</button>`).join('')}</div><output id="count" aria-live="polite">${work.length+1} projects</output></div>
+<div id="results">${work.map((p,i)=>projectRow(p,i)+(i===0?simCard:'')).join('')}</div>
+<div id="empty" hidden><p>No matching projects.</p><button class="solid" id="clear">Clear filters</button></div></div>`,'Twelve projects in robotics, electronics, computer vision, AI and software. Search by name, discipline or tool.')
+
+site(simPath,'Pick and place',`<div class="wrap">
+<div class="caseHead">${button('All projects','/projects','back','link')}</div>
+${showcase(true,link)}
+<a class="row next" href="${path(work[3])}">${thumb(3)}<div><small>Related project</small><h3>${work[3].name}</h3></div>${icon('right')}</a></div>`,simSummary)
 
 const armMedia=`<figure><video controls playsinline preload="metadata" poster="/media/upright-poster.jpg" aria-label="Glove and robotic arm moving together on a desk" src="${recording}"></video>
 <figcaption>As I tilt my gloved hand, the arm on the board moves. <a href="${recording}">Open video</a></figcaption></figure>`

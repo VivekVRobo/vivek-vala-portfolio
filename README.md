@@ -1,6 +1,6 @@
 # Vivek Vala
 
-Static portfolio for robotics and automation. Node 22 builds every URL as an HTML document. The only npm dependencies are the two self-hosted fonts, Geist and IBM Plex Mono.
+Static portfolio for robotics and automation. Node 22 builds every URL as an HTML document. The build self-hosts Geist, IBM Plex Mono, Three.js and Rapier.
 
 ## Running locally
 
@@ -41,3 +41,12 @@ The design uses a single illustrated opening, black type, orange highlights and 
 | [Dennis Snellenberg](https://dennissnellenberg.com/) | Graphic scale of the name and simple navigation |
 | [Josh W. Comeau](https://www.joshwcomeau.com/) | Personal illustration followed by readable writing |
 | [Paco Coursey](https://paco.me/) | Compact project links and short personal introduction |
+
+## Pick and place
+
+The simulator at `/projects/pick-and-place` adapts the conveyor, tower sequence, quintic motion and metric geometry from the earlier vivekv-site arm demo. It uses a generic industrial arm. Its dimensions, materials and forces are model inputs. The animated links are driven by inverse kinematics, with roll held at zero. A kinematic tool carriage carries two simulated 160 g jaws on prismatic joints. The drive applies a differential closing force and a common centring force. Pads, blocks and supporting surfaces use Rapier rigid-body contact in SI units. No attachment constraint or block position override is used. Only the gripper and supporting geometry participate in payload collisions. The arm has no link collision, motor torque or safety validation.
+
+- `public/cell.mjs` holds the motion plan, contact model and fault detection.
+- `public/cell-view.mjs` draws the arm with Three.js. `public/projection.mjs` provides a simplified canvas view when WebGL 2 is unavailable.
+- `showcase.mjs` renders the controls. `public/showcase.mjs` advances fixed steps and handles the controls. The homepage defers loading until the model is near the viewport.
+- `npm run build` runs `verify-cell.mjs`. Values displayed for static capacity assume two opposing contacts with equal normal forces. A successful run requires all three blocks to settle within a 12 mm radial and 5 mm height tolerance.

@@ -1,5 +1,7 @@
 import {setupCalibration} from './calibrate.mjs'
 import {torqueMax,shaft,nominal} from './robot.mjs'
+import {jobs,ProcessCell} from './jobs.mjs'
+import {configurePanel,displayJob} from './job-panel.mjs'
 let tool=nominal
 import {Cell,DT,G,length} from './cell.mjs'
 const el=id=>document.getElementById(id)
@@ -20,28 +22,38 @@ async function load(){
     render=createView(canvas,projection)
   }
   let cell,running=false,frame=0,prev=0,debt=0,visible=true,az=.47,alt=.32,zoom=1,drag
+  const full=!!el('xyz')
+  const query=new URL(location.href).searchParams.get('job')
+  let job='pick'
+  const params=Object.fromEntries(Object.entries(jobs).map(([key,spec])=>[key,spec.controls.map(row=>row[4])]))
+  const massByTool={pick:1025,...Object.fromEntries(Object.entries(jobs).map(([key,spec])=>[key,spec.grams]))}
   const draw=()=>render(cell,az,alt,zoom,el("inspect").value)
   function display(){
     say('phase',cell.elapsed||cell.fault?cell.phase:'Ready')
     say('loadMeter','Shoulder  '+cell.tau[1].toFixed(1)+' N·m')
     say('clock',(cell.elapsed*DT).toFixed(1)+' s')
-    say('speed',cell.speed.toFixed(2)+' m/s')
-    say('speedName',cell.issue?'Pre-stop speed':'Tool speed')
-    say('stacked',cell.placed+' / 3')
-    say('weight',(cell.mass*G).toFixed(2)+' N')
-    say('capacity',(2*cell.mu*cell.force).toFixed(2)+' N')
-    say('massValue',Math.round(cell.mass*1000)+' g')
-    say('forceValue',cell.force+' N')
-    say('muValue',cell.mu.toFixed(2))
+    if(cell.job)displayJob(cell,say)
+    else{
+      say('speed',cell.speed.toFixed(2)+' m/s')
+      say('speedName',cell.issue?'Pre-stop speed':'Tool speed')
+      say('stacked',cell.placed+' / 3')
+      say('weight',(cell.mass*G).toFixed(2)+' N')
+      say('capacity',(2*cell.mu*cell.force).toFixed(2)+' N')
+      say('massValue',Math.round(cell.mass*1000)+' g')
+      say('forceValue',cell.force+' N')
+      say('muValue',cell.mu.toFixed(2))
+    }
     say('runCell',cell.done?'Run again':running?'Pause':cell.elapsed?'Resume':'Run simulation')
     el('mass').disabled=!!cell.elapsed&&!cell.done
     el('release').disabled=cell.stage<3||cell.stage>5||!!cell.fault||cell.done
     if(el('xyz')){
-      say('xyz',Object.values(cell.arm.tcp).map(n=>Math.round(n*1000)).join(', ')+' mm')
-      say('contacts',cell.contacts+' / 2')
-      say('gap',Math.round((cell.pads[1].translation().x-cell.pads[0].translation().x-.016)*1000)+' mm')
-      say('blockSpeed',length(cell.block.linvel()).toFixed(2)+' m/s')
-      say('blockName',cell.issue?'Block at stop':'Block speed')
+      say(cell.job?'jobXYZ':'xyz',Object.values(cell.arm.tcp).map(n=>Math.round(n*1000)).join(', ')+' mm')
+      if(!cell.job){
+        say('contacts',cell.contacts+' / 2')
+        say('gap',Math.round((cell.pads[1].translation().x-cell.pads[0].translation().x-.016)*1000)+' mm')
+        say('blockSpeed',length(cell.block.linvel()).toFixed(2)+' m/s')
+        say('blockName',cell.issue?'Block at stop':'Block speed')
+      }
       const efficiency=Number(el('eff').value)/100
       say('effValue',el('eff').value+' %')
       say('toolMassValue',el('toolMass').value+' g')
@@ -56,22 +68,27 @@ async function load(){
         el('bar'+i).style.width=Math.min(100,cell.peak[i]/torqueMax[i]*100)+'%'
       })
     }
-    const hint=cell.issue?cell.issue+' · Last clear pose shown.':cell.fault?cell.fault==='Released'?'You opened the jaws. Reset to try again.':
-      cell.fault==='Off target'?'The block did not settle on target. Reset to try again.':
-      'The block slipped. Increase jaw force or reset for a lighter load.':
-      cell.done?'Three stable placements. Reset to change the mass.':
-      cell.obstacle?'Test post in the transfer path. Watch the forearm.':
-      cell.budget<100?'Drive test active. Torque is capped at 30% of component maxima.':
-      2*cell.mu*cell.force<cell.mass*G?'The grip cannot support this weight. Watch the lift.':
-      cell.elapsed?'Adjust grip live. Reset to change the block mass.':'Try lifting '+Math.round(cell.mass*1000)+' g with just 2 N per jaw.'
-    say('hint',hint)
+    if(!cell.job){
+      const hint=cell.issue?cell.issue+' · Last clear pose shown.':cell.fault?cell.fault==='Released'?'You opened the jaws. Reset to try again.':
+        cell.fault==='Off target'?'The block did not settle on target. Reset to try again.':
+        'The block slipped. Increase jaw force or reset for a lighter load.':
+        cell.done?'Three stable placements. Reset to change the mass.':
+        cell.obstacle?'Test post in the transfer path. Watch the forearm.':
+        cell.budget<100?'Drive test active. Torque is capped at 30% of component maxima.':
+        2*cell.mu*cell.force<cell.mass*G?'The grip cannot support this weight. Watch the lift.':
+        cell.elapsed?'Adjust grip live. Reset to change the block mass.':'Try lifting '+Math.round(cell.mass*1000)+' g with just 2 N per jaw.'
+      say('hint',hint)
+    }
     draw()
   }
   function reset(){
     running=false
     debt=prev=0
     cell?.dispose()
-    cell=new Cell(R,settings())
+    const input=settings()
+    if(job==='pick')cell=new Cell(R,input)
+    else cell=new ProcessCell(job,{params:[...params[job]],toolMass:massByTool[job]/1000,
+      obstacle:input.obstacle,budget:input.budget===100?100:25,dry:el('dry').checked})
     cell.showShapes=!!el('volumes')?.checked
     display()
   }
@@ -81,7 +98,7 @@ async function load(){
   function animate(now){
     frame=0
     if(!running||!visible||document.hidden)return
-    if(prev)debt+=Math.min(.15,(now-prev)/1000)*(el('slow').checked ? .25 : 1)
+    if(prev)debt+=Math.min(.15,(now-prev)/1000)*Number(el('rate').value)
     prev=now
     while(debt>=DT&&!cell.done){
       cell.step()
@@ -91,7 +108,36 @@ async function load(){
     display()
     schedule()
   }
-  reset()
+  function selectJob(next){
+    job=next
+    if(full){
+      el('post').checked=el('derate').checked=false
+      el('toolMass').value=massByTool[job]
+      const url=new URL(location.href)
+      if(job==='pick')url.searchParams.delete('job')
+      else url.searchParams.set('job',job)
+      if(url.href!==location.href)history.replaceState(null,'',url)
+    }else{
+      document.querySelector('.cellTitle a').href='/projects/pick-and-place'+(job==='pick'?'':'?job='+job)
+    }
+    el('dry').checked=false
+    configurePanel(job,params[job],reset)
+    setCamera()
+    reset()
+  }
+  function setCamera(){
+    const process=job!=='pick'
+    el('inspect').value=process?'auto':'all'
+    az=process?-.55:.47
+    alt=process?.39:.32
+    zoom=1
+  }
+  selectJob(Object.hasOwn(jobs,query)?query:'pick')
+  for(const b of document.querySelectorAll('[data-job]')){
+    b.disabled=false
+    b.onclick=()=>{if(b.dataset.job!==job)selectJob(b.dataset.job)}
+  }
+  el('dry').onchange=reset
   el('runCell').disabled=el('resetCell').disabled=false
   el('runCell').onclick=()=>{
     if(cell.done)reset()
@@ -108,7 +154,7 @@ async function load(){
     el('derate').onchange=()=>{el('post').checked=false;reset()}
     el('volumes').onchange=()=>{cell.showShapes=el('volumes').checked;draw()}
     el('eff').oninput=display
-    el('toolMass').oninput=reset
+    el('toolMass').oninput=()=>{massByTool[job]=Number(el('toolMass').value);reset()}
     setupCalibration(offset=>{
       tool=offset
       say('toolOffset',Object.values(tool).map(n=>(1000*n).toFixed(2)).join(', ')+' mm')
@@ -128,7 +174,7 @@ async function load(){
     zoom=Math.max(.65,Math.min(2.5,zoom*scale))
     draw()
   }
-  const home=()=>{el('inspect').value='all';az=.47;alt=.32;zoom=1;draw()}
+  const home=()=>{setCamera();el('inspect').value='all';draw()}
   el('inspect').onchange=()=>{zoom=1;draw()}
   const keys={ArrowLeft:()=>orbit(-.18,0),ArrowRight:()=>orbit(.18,0),ArrowUp:()=>orbit(0,.12),
     ArrowDown:()=>orbit(0,-.12),'+':()=>orbit(0,0,1.18),'-':()=>orbit(0,0,1/1.18),Home:home}

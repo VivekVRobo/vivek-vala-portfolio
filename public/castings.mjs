@@ -8,8 +8,9 @@ export function makeCastings(T,Round,scene,tool){
   const yellow=paint(0xffbd04,.15,.28),gold=paint(0xe28c00,.16,.4),light=paint(0xffda43,.2,.29)
   const graphite=paint(0x242931,.49,.34),black=paint(0x0e1216,.18,.5),iron=paint(0x525a60,.69,.36)
   const nickel=paint(0xc3c9cd,.79,.28),chrome=paint(0xedebe4,.8,.2),ice=paint(0x42cce4)
-  const materials=[yellow,gold,light,graphite,black,iron,nickel,chrome,ice]
-  const bodies=bodyNames.map(name=>{
+  const copper=paint(0xc97b48,.58,.26),ceramic=paint(0xe5e1d6),teal=paint(0x187c94,.3,.27)
+  const materials=[copper,ceramic,teal,yellow,gold,light,graphite,black,iron,nickel,chrome,ice]
+  const bodies=(tool.job?[...bodyNames.slice(0,6),tool.title]:bodyNames).map(name=>{
     const part=new T.Group()
     part.name=name
     part.scale.setScalar(.001)
@@ -157,20 +158,70 @@ export function makeCastings(T,Round,scene,tool){
   cyl(iron,tx,top-6,tz,40,12,'y')
   cyl(black,tx,top-17,tz,38,10,'y')
   cyl(nickel,tx,top-24,tz,37,5,'y')
-  cyl(graphite,tx,(top-24+107)/2,tz,31,top-24-107,'y')
-  cyl(iron,0,110,0,39,9,'y')
-  box(graphite,0,90,0,177,40,70,6)
-  box(iron,0,70,0,158,7,55,2)
-  for(const s of [-1,1]){
-    box(black,0,90,35*s,108,26,3,1)
-    box(ice,0,91,36*s,37,3,1)
-    for(const x of [-75,75])head(x,90,35*s,4,s)
-  }
-  for(const s of [-1,1]){
-    root=bodies[s===1?8:7]
-    box(nickel,2*s,17,0,12,92,60,2)
-    box(black,-6*s,0,0,4,60,62)
-    for(const z of [-16,16])cyl(graphite,s*8,49,z,5,3,'x',5,6)
+  if(tool.job){
+    // In this mounting frame y = 0 is the wire end, iron tip or nozzle.
+    const shaft=(m,lo,hi,r,r2=r)=>cyl(m,0,(hi+lo)/2,0,r,hi-lo,'y',r2)
+    shaft(iron,top-46,top-25,29,36)
+    if(tool.job==='weld'){
+      shaft(copper,0,10,.6)
+      shaft(chrome,9,19,4)
+      shaft(copper,13,41,9,13)
+      shaft(iron,41,47,13)
+      shaft(black,47,86,14,16)
+      shaft(nickel,86,99,18)
+      shaft(graphite,99,top-45,23,29)
+      for(let i=0;i<6;i++)shaft(black,114+8*i,118+8*i,28)
+      shaft(yellow,174,197,30)
+      for(const s of [-1,1])box(iron,25*s,159,0,12,86,23,4)
+    }else if(tool.job==='solder'){
+      shaft(chrome,0,13,.9,3)
+      shaft(copper,13,21,3)
+      shaft(nickel,21,64,4.5,6)
+      shaft(iron,64,76,9)
+      shaft(teal,76,top-44,12,15)
+      for(let j=0;j<5;j++)shaft(black,79+j*5,81+j*5,13)
+      shaft(copper,113,118,13)
+      box(graphite,12,145,0,42,44,35,4)
+      box(iron,22,106,0,12,50,18,3)
+      cyl(copper,22,144,17,12,6)
+      cyl(black,22,144,21,5,3)
+      // Fine solder guide alongside the heater.
+      cyl(iron,13,75,0,2,31,'y').rotation.z=-.38
+      cyl(nickel,7,36,0,1.4,54,'y')
+      cyl(copper,4.7,6.7,0,.5,8.6,'y').rotation.z=-.57
+    }else{
+      shaft(copper,0,12,3,6)
+      shaft(ceramic,12,24,9,13)
+      shaft(nickel,24,37,14)
+      shaft(black,37,55,19)
+      shaft(teal,55,66,21)
+      shaft(iron,66,96,26)
+      box(graphite,0,156,0,66,134,62,6)
+      for(const s of [-1,1]){
+        box(teal,0,157,s*31,59,112,5,2)
+        box(iron,0,183,s*34,37,29,3)
+        box(ice,0,182,s*36,17,3,1)
+        for(let i=0;i<5;i++)box(black,0,117+i*6,s*34,38,3,2)
+        cyl(copper,35*s,160,0,8,13,'x')
+      }
+      shaft(black,222,top-45,31)
+    }
+  }else{
+    cyl(graphite,tx,(top-24+107)/2,tz,31,top-24-107,'y')
+    cyl(iron,0,110,0,39,9,'y')
+    box(graphite,0,90,0,177,40,70,6)
+    box(iron,0,70,0,158,7,55,2)
+    for(const s of [-1,1]){
+      box(black,0,90,35*s,108,26,3,1)
+      box(ice,0,91,36*s,37,3,1)
+      for(const x of [-75,75])head(x,90,35*s,4,s)
+    }
+    for(const s of [-1,1]){
+      root=bodies[s===1?8:7]
+      box(nickel,2*s,17,0,12,92,60,2)
+      box(black,-6*s,0,0,4,60,62)
+      for(const z of [-16,16])cyl(graphite,s*8,49,z,5,3,'x',5,6)
+    }
   }
   // Batch machined details per rigid link and material to bound draw calls.
   const layouts=bounds(tool)

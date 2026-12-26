@@ -42,15 +42,27 @@ The design uses a single illustrated opening, black type, orange highlights and 
 | [Josh W. Comeau](https://www.joshwcomeau.com/) | Personal illustration followed by readable writing |
 | [Paco Coursey](https://paco.me/) | Compact project links and short personal introduction |
 
-## Pick and place
+## Industrial robot simulator
 
 The simulator at `/projects/pick-and-place` adapts the conveyor and stacking sequence from vivekv-site. It uses the [UR10e DH, mass and inertia tables](https://www.universal-robots.com/developer/hardware-and-motion/robot-motion-dh-parameters/). The simulation page links to reference data and explains the assumptions. This is a browser model with no robot control interface.
 
 - `public/robot.mjs` uses standard DH frames, a downward tool and a continuous elbow-up solution. Renderer axes X, Y, Z map to base Y, Z, X. The dynamics use Newton–Euler recursion and point loads for the custom gripper and held cube. The reported shaft torque uses 101:1 gearing. Efficiency is adjustable. The tool mass includes both fingers.
 - `public/cell.mjs` advances the planned motion and checks the torque, speed and angle envelope before committing a pose. Rapier simulates the two 160 g fingers on prismatic joints, workpieces, pallet and conveyor. A carried block stays in contact by friction.
-- `public/clearance.mjs` tests ten oriented boxes across nine rigid assemblies at 240 Hz. A 15-axis separating-axis test covers adjacent bearings, all other distinct arm pairs and fixtures with a 1 mm buffer. Rapier solves pad contact with workpieces. The stop freezes the last accepted sample. This is discrete detection with no continuous collision guarantee, impact response for arm links or physical stopping-distance model.
+- `public/clearance.mjs` tests oriented boxes across nine rigid assemblies for handling or seven with a process head at 240 Hz. A 15-axis separating-axis test covers adjacent bearings, all other distinct arm pairs and fixtures with a 1 mm buffer. Rapier solves pad contact with workpieces. The stop freezes the last accepted sample. This is discrete detection with no continuous collision guarantee, impact response for arm links or physical stopping-distance model.
 - `public/calibrate.mjs` takes at least four rows of recorded flange X, Y, Z in mm and rotation vectors in radians at a fixed tip. It fits the flange-to-tip translation by least squares and validates on the last row. Sample data is synthetic. Values only affect this tab. Factory joint calibration, gripper compliance and servo losses require hardware data.
 - `public/castings.mjs` builds custom industrial housings on a 240 mm pedestal. The published UR10e mass model is unchanged. The yellow exterior is illustrative. `public/assembly.mjs` supplies the same link transforms to rendering and collision checks. The build checks triangle containment, nominal separation and forced adjacent interference.
 - `public/cell-view.mjs` draws the arm with Three.js and tracks individual bearings and jaws. `public/projection.mjs` rasterizes the same geometry with a depth buffer and simpler lighting when WebGL 2 is unavailable.
 - `showcase.mjs` builds the UI and `public/showcase.mjs` loads the model near the viewport and handles the controls.
 - `npm run build` includes `verify-cell.mjs`. Tests cover static torque against the gradient of gravitational potential, inertia symmetry, drive limits, collision probes, calibration, contact loss, free fall and three stable placements.
+
+### Workpiece presets
+
+The homepage and project view share a workpiece selector. The original project URL is stable. Append `?job=weld`, `?job=solder` or `?job=laser` to start with a particular fixture. Changing fixtures resets the running cycle. A dry run executes motion with power off. Playback rate only changes how many 240 Hz updates run per frame.
+
+- `public/jobs.mjs` plans vertical approach and retract, continuous straight and tangent-arc paths with smooth velocity ramps, or separate point contacts. Each fixed tool uses the same IK, Newton–Euler implementation and clearance checks as the parallel gripper. TCP and mass defaults are illustrative. Only the iron tip may touch a selected land, with no penetration allowed.
+- `public/stations.mjs` and `public/castings.mjs` draw interchangeable tools, fixtures and process results. `public/job-panel.mjs` renders the active controls and readouts. Changing setup replaces the head at rest. There is no simulated tool magazine, controller output or equipment connection.
+- MIG heat input uses [TWI's 0.8 efficiency](https://www.twi-global.com/technical-knowledge/faqs/faq-what-is-the-difference-between-heat-input-and-arc-energy). The width estimate assumes a semicircular deposit and constant wire volume per unit travel. There is no metallurgical or penetration model.
+- An independent first-order thermal model per pad gates solder feed at the [SAC305 liquidus](https://www.aimsolder.com/products/sac305-lead-free-solder-alloy/). Heating, cooling and minimum feed time are illustrative. No wetting or electrical inspection is inferred.
+- A laser slot closes after 144 mm plus two 38 mm radius semicircles. The model compares line energy at 20% assumed coupling with a 0.16 mm kerf and 9.7 J/mm³ (within the steel range in [Table 30.2](https://web.cecs.pdx.edu/~wernc/ME240F20/files/ME240%20Lecture%207%208ed.pdf#page=26)). The insert falls under gravity into the tray only if the estimate is met around the entire loop. The rendered trace is enlarged. No piercing, gas flow, diffusion or optics are solved.
+
+All process settings are for illustration. Real machine operation requires independent validation and safeguarding.

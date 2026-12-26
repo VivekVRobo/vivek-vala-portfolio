@@ -27,6 +27,32 @@ export function plan(stage,u,level,tool=nominal){
     drop,drop+(high-drop)*f,high][stage]
   return inverse(vec(RADIUS*Math.sin(yaw),y,RADIUS*Math.cos(yaw)),tool)
 }
+// Both handling and fixed-fixture jobs commit only a checked pose.
+export function advanceArm(cell,next,after,payload,clearance){
+  const q=next.angles
+  const v=q.map((_,i)=>(after.angles[i]-cell.arm.angles[i])/(2*DT))
+  const acc=q.map((angle,i)=>(after.angles[i]-2*angle+cell.arm.angles[i])/(DT*DT))
+  const tau=dynamics(next,v,acc,payload,cell.toolMass)
+  const axis=q.findIndex((angle,i)=>Math.abs(angle)>Math.PI*(i===2?160:360)/180||
+    Math.abs(v[i])>speeds[i]*Math.PI/180||Math.abs(tau[i])>torqueMax[i]*cell.budget/100)
+  if(axis>=0){
+    const required=Math.abs(tau[axis]),limit=torqueMax[axis]*cell.budget/100
+    cell.issue=names[axis]+(required>limit?' needs '+required.toFixed(2)+' N·m, limit '+limit.toFixed(2)+' N·m.':' exceeds the joint range or speed limit.')
+    cell.stop('Drive limit',true)
+    return false
+  }
+  const collision=clearance()
+  if(collision){
+    cell.issue=collision.join(' × ')
+    cell.stop('Collision stop',true)
+    return false
+  }
+  cell.arm=next
+  cell.qd=v
+  cell.tau=tau
+  cell.peak=tau.map((t,i)=>Math.max(Math.abs(t),cell.peak[i]))
+  return true
+}
 export class Cell {
   constructor(R,{mass=.4,force=12,mu=.55,tool=nominal,obstacle=false,budget=100,toolMass=1.025}={}){
     this.R=R
@@ -112,29 +138,8 @@ export class Cell {
     if(!this.fault){
       const next=plan(k,u,this.level,this.tool)
       const after=plan(k,Math.min(1,u+1/duration),this.level,this.tool)
-      const q=next.angles
-      const v=q.map((_,i)=>(after.angles[i]-this.arm.angles[i])/(2*DT))
-      const acc=q.map((angle,i)=>(after.angles[i]-2*angle+this.arm.angles[i])/(DT*DT))
       const held=this.contacts===2&&k>=3&&k<=5
-      const tau=dynamics(next,v,acc,held?this.mass:0,this.toolMass)
-      const axis=q.findIndex((angle,i)=>Math.abs(angle)>Math.PI*(i===2?160:360)/180||
-        Math.abs(v[i])>speeds[i]*Math.PI/180||Math.abs(tau[i])>torqueMax[i]*this.budget/100)
-      if(axis>=0){
-        const required=Math.abs(tau[axis]),limit=torqueMax[axis]*this.budget/100
-        this.issue=names[axis]+(required>limit?' needs '+required.toFixed(2)+' N·m, limit '+limit.toFixed(2)+' N·m.':' exceeds the joint range or speed limit.')
-        this.stop('Drive limit',true)
-        return
-      }
-      const collision=guard(this,next,beltZ)
-      if(collision){
-        this.issue=collision.join(' × ')
-        this.stop('Collision stop',true)
-        return
-      }
-      this.arm=next
-      this.qd=v
-      this.tau=tau
-      this.peak=tau.map((t,i)=>Math.max(Math.abs(t),this.peak[i]))
+      if(!advanceArm(this,next,after,held?this.mass:0,()=>guard(this,next,beltZ)))return
     }
     const p=this.arm.tcp
     this.speed=Math.hypot(p.x-before.x,p.z-before.z,p.y-before.y)/DT

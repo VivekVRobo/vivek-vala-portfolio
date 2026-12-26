@@ -134,3 +134,38 @@
 #inspect option{background:#101926}
 @media(max-width:700px){#inspect{top:10px;right:9px;font-size:13px;height:34px;padding:0 4px}}
 @media(max-width:380px){.phase{flex-wrap:wrap;max-width:54%;gap:4px 8px}.camera #view{padding:0 9px}}
+
+.cell [hidden]{display:none!important}
+.workpieces{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:12px}
+.workpieces button{display:flex;align-items:center;justify-content:flex-start;gap:14px;min-height:70px;padding:10px clamp(10px,1.6vw,24px);border:1px solid var(--line);border-radius:10px;text-align:left;font-size:16px;line-height:1.28;font-weight:550;transition:background .15s,border-color .15s}
+.workpieces small{display:block;margin-top:2px;color:var(--muted);font-size:14px;font-weight:430}
+.workpieces button:hover{border-color:#8c8d87}
+.workpieces button[aria-pressed=true]{border-color:#24292e;color:white;background:#1c2530}
+.workpieces button[aria-pressed=true] small{color:#e1e3e7}
+.workpieces button[aria-pressed=true] svg{color:#ff8657}
+.workpieces svg{flex-shrink:0}
+#rate{font-size:14px;width:auto;min-height:36px;padding:4px 6px;margin:0;border-color:#ffffff52;background:#212933;color:#fff}
+#cycleLine{position:absolute;inset:auto 0 0;height:4px;background:#10161f}
+#cycleLine div{height:100%;transform-origin:left;background:#ff7843}
+#jobReadings dd{font-size:clamp(15px,1.3vw,19px)}
+#jobInfo p{font-size:16px;line-height:1.55}
+#jobInfo h2{font-size:23px}
+@media(max-width:960px){
+ .workpieces button{font-size:15px;gap:9px;padding:9px}
+ .workpieces small{font-size:13px}
+ .workpieces svg{width:23px}
+}
+@media(max-width:700px){
+ .workpieces{grid-template-columns:1fr 1fr;margin-bottom:8px}
+ .workpieces button{min-height:56px;font-size:14px}
+ .workpieces small{font-size:12px}
+ .phase{max-width:55%;gap:5px;flex-wrap:wrap}
+ .phase span{padding-left:6px}
+ #inspect{max-width:36%}
+ .cellTitle h1{font-size:clamp(24px,6vw,30px)}
+ .home .cellTitle h2{font-size:clamp(20px,5vw,25px)}
+}
+@media(max-width:365px){
+ .workpieces button{gap:5px;padding:7px}
+ .workpieces svg{width:18px}
+}

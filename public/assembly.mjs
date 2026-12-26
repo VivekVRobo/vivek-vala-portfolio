@@ -22,7 +22,7 @@ const U=UPPER*1000,F=FORE*1000,W=WRIST*1000,S=SIDE*1000,O=OFFSET*1000
 // Flat bearing lands split moving subassemblies. Bars within a single
 // casting may share material, never separate bodies.
 export function bounds(tool){
-  return [
+  const layout=[
     [[-232,0,-232,232,239,232]],
     [[-141,-178,-123,141,108,80]],
     [[-121,-122,85,U+108,122,269]],
@@ -33,12 +33,20 @@ export function bounds(tool){
     [[-10,-30,-31,8,63,31]],
     [[-8,-30,-31,10,63,31]]
   ]
+  if(tool.job){
+    layout.length=7
+    const r=tool.job==="solder"?10:22
+    layout[6]=[[-48,55,-48,48,tool.z*1000+W-85,48],
+      [-r,9,-r,r,90,r],[-9,0,-6,9,14,6]]
+  }
+  return layout
 }
 export function shells(arm,jaws){
   const limits=bounds(arm.tool)
-  return mounts(arm,jaws).flatMap((basis,id)=>limits[id].map(([a,b,c,d,e,f])=>{
+  return mounts(arm,jaws).flatMap((basis,id)=>limits[id].map(([a,b,c,d,e,f],piece)=>{
     const pos=add(basis.p,local(basis,[(a+d)/2000,(b+e)/2000,(c+f)/2000]))
     const half=[(d-a)/2000,(e-b)/2000,(f-c)/2000]
-    return {id,name:bodyNames[id],pos,half,basis}
+    const head=id===6&&arm.tool.job
+    return {id,name:head?arm.tool.title:bodyNames[id],pos,half,basis,tip:!!head&&piece===2}
   }))
 }

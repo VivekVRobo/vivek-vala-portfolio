@@ -2,7 +2,9 @@ import * as T from './vendor/three.module.min.js'
 import {RoundedBoxGeometry} from './vendor/rounded.js'
 import {shells,post} from './clearance.mjs'
 import {makeCastings} from './castings.mjs'
-import {X,Z,TABLE} from './cell.mjs'
+import {X,Z,TABLE,DT} from './cell.mjs'
+import {origin} from './jobs.mjs'
+import {workstation} from './stations.mjs'
 
 const V=T.Vector3, pi=Math.PI
 export function createView(canvas,software){
@@ -71,7 +73,8 @@ export function createView(canvas,software){
   ring.name="lane"
   scene.add(ring)
   const safety=mat(0xffc128,.22,.36)
-  const plate=group(scene,-X,0,Z)
+  const transfer=group(scene)
+  const plate=group(transfer,-X,0,Z)
   for(const x of [-.144,.144])for(const z of [-.144,.144]){
     cyl(plate,black,x,.013,z,.028,.025)
     box(plate,steel,x,.1,z,.045,.17,.045,.003)
@@ -86,19 +89,19 @@ export function createView(canvas,software){
   }
   for(const s of [-1,1]){
     for(const z of [-.43,.74]){
-      box(scene,black,X+s*.13,.081,z,.035,.162,.036,.003)
-      box(scene,iron,X+s*.148,.089,z,.003,.117,.017)
-      cyl(scene,iron,X+s*.13,.01,z,.033,.02)
+      box(transfer,black,X+s*.13,.081,z,.035,.162,.036,.003)
+      box(transfer,iron,X+s*.148,.089,z,.003,.117,.017)
+      cyl(transfer,iron,X+s*.13,.01,z,.033,.02)
     }
-    box(scene,iron,X+s*.154,.168,.16,.026,.064,1.36,.005)
-    box(scene,steel,X+s*.154,.197,.16,.026,.007,1.36)
-    box(scene,safety,X+s*.149,.201,.16,.013,.001,1.35)
-    for(let i=0;i<31;i++)cyl(scene,black,X+s*.168,.18,-.5+i*.044,.006,.004,'x')
+    box(transfer,iron,X+s*.154,.168,.16,.026,.064,1.36,.005)
+    box(transfer,steel,X+s*.154,.197,.16,.026,.007,1.36)
+    box(transfer,safety,X+s*.149,.201,.16,.013,.001,1.35)
+    for(let i=0;i<31;i++)cyl(transfer,black,X+s*.168,.18,-.5+i*.044,.006,.004,'x')
   }
-  for(const z of [-.43,.74])box(scene,iron,X,.085,z,.26,.022,.022)
-  for(let i=0;i<31;i++)cyl(scene,steel,X,.182,-.5+i*.044,.02,.28,'x')
+  for(const z of [-.43,.74])box(transfer,iron,X,.085,z,.26,.022,.022)
+  for(let i=0;i<31;i++)cyl(transfer,steel,X,.182,-.5+i*.044,.02,.28,'x')
   scene.traverse(obj=>{if(obj.isMesh)obj.userData.fixed=true})
-  const carrier=group(scene,X,TABLE-.009,0)
+  const carrier=group(transfer,X,TABLE-.009,0)
   box(carrier,rubber,0,0,0,.28,.018,.28,.004)
   for(const side of [-1,1])box(carrier,orange,side*.113,.009,0,.006,.001,.25)
   // Softbox reflections on enamel and machined edges.
@@ -128,6 +131,7 @@ export function createView(canvas,software){
     envelopes.visible=!!cell.showShapes
     if(!envelopes.visible)return
     const parts=shells(cell.arm,cell.pads.map(b=>b.translation()))
+    overlays.forEach((m,i)=>m.visible=i<parts.length)
     parts.forEach((s,i)=>{
       if(!overlays[i]){
         const mesh=new T.Mesh(new T.BoxGeometry(),overlay)
@@ -147,6 +151,7 @@ export function createView(canvas,software){
     return cube
   })
   const focus=new V(0,.60,.20)
+  const stations=new Map()
   let w,h
   return (cell,azimuth,elevation,zoom,inspect)=>{
     if(w!==canvas.clientWidth||h!==canvas.clientHeight){
@@ -155,13 +160,30 @@ export function createView(canvas,software){
       renderer.setSize(w,h,false)
     }
     const aspect=w/h,{points,tcp}=cell.arm
+    const job=cell.job
     const detail={
       shoulder:[points[1],points[2],.42],elbow:[points[3],points[4],.36],
-      wrist:[points[5],points[8],.29],jaws:[points[8],tcp,.25]
+      wrist:[points[5],points[8],.29],jaws:[points[8],tcp,job?.172:.25]
     }[inspect]
-    if(detail)focus.copy(detail[0]).lerp(detail[1],.5)
-    else focus.set(0,.60,.20)
-    const size=(detail?detail[2]*Math.max(1,1/aspect):Math.max(.98,1.29/aspect))/zoom
+    let size
+    if(detail){
+      focus.copy(detail[0]).lerp(detail[1],.5)
+      size=detail[2]*Math.max(1,1/aspect)
+    }else if(job){
+      const f=inspect==='piece'?1:inspect==='auto'?Math.min(1,cell.elapsed*DT/1.45):0
+      const mix=f*f*(3-2*f)
+      const board=job==='solder'
+      focus.set(.247,.496,.248).lerp(new V(origin.x,origin.y+(board?.015:.03),origin.z),mix)
+      const full=Math.max(.78,.94/aspect)
+      const close=board?Math.max(.083,.117/aspect):Math.max(.135,.178/aspect)
+      size=full*(close/full)**mix
+      elevation+=mix*.44
+      azimuth+=mix*.37
+    }else{
+      focus.set(0,.60,.20)
+      size=Math.max(.98,1.29/aspect)
+    }
+    size/=zoom
     camera.aspect=aspect
     camera.fov=2*Math.atan(size/4)*180/pi
     camera.position.setFromSphericalCoords(4,pi/2-elevation,azimuth).add(focus)
@@ -173,10 +195,19 @@ export function createView(canvas,software){
       castings=makeCastings(T,RoundedBoxGeometry,scene,fitted)
     }
     castings.update(cell.arm,cell.pads.map(p=>p.translation()))
-    obstacle.visible=cell.obstacle
+    transfer.visible=!job
+    scene.userData.station=job?job+cell.params[0]:'transfer'
+    if(job&&!stations.has(job)){
+      stations.set(job,workstation(T,{group,mat,box,cyl,part,steel,iron,black,orange},scene,job))
+    }
+    for(const [name,fixture] of stations){
+      fixture.root.visible=job===name
+      if(fixture.root.visible)fixture.update(cell)
+    }
+    obstacle.visible=!job&&cell.obstacle
     warning.color.setHex(cell.fault==='Collision stop'?0xe43510:0xffa41a)
     showVolumes(cell)
-    carrier.position.z=cell.belt.translation().z
+    if(!job)carrier.position.z=cell.belt.translation().z
     cubes.forEach((cube,i)=>{
       const b=cell.blocks[i]
       cube.visible=!!b

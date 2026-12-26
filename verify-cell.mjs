@@ -8,6 +8,7 @@ import {RoundedBoxGeometry} from 'three/examples/jsm/geometries/RoundedBoxGeomet
 import {makeCastings} from './public/castings.mjs'
 import {nominal,mul} from './public/robot.mjs'
 import {detect,shells,pairGap,checkPairs} from './public/clearance.mjs'
+import {jobs,ProcessCell,origin,loop} from './public/jobs.mjs'
 await R.init()
 const near=(a,b,tol=1e-7)=>assert(Math.abs(a-b)<tol,a+' differs from '+b)
 function simulate(params,alter=()=>{}){
@@ -129,11 +130,12 @@ console.log('Verified drive ceiling, gravity gradient, inertia symmetry, all she
 
 // Every render triangle must fit a single convex envelope of its own body.
 // Also check the transforms that carry them through the scene.
-for(const tool of [nominal,fit.tool,v(.02,0,.215),v(0,-.02,.16)]){
+for(const tool of [nominal,fit.tool,v(.02,0,.215),v(0,-.02,.16),...Object.values(jobs).map(j=>j.tool)]){
   const model=makeCastings(T,RoundedBoxGeometry,new T.Scene(),tool)
   const arm=inverse(v(X,.55,Z),tool)
-  model.update(arm,jaws)
-  const parts=shells(arm,jaws)
+  const fingers=tool.job?[]:jaws
+  model.update(arm,fingers)
+  const parts=shells(arm,fingers)
   for(const [i,body] of model.bodies.entries()){
     const basis=parts.find(a=>a.id===i).basis
     for(const k of ['x','y','z']){
@@ -156,4 +158,68 @@ for(const tool of [nominal,fit.tool,v(.02,0,.215),v(0,-.02,.16)]){
   }
   model.dispose()
 }
-console.log('Verified adjacent bearing guards and all rendered triangles at four tool offsets.')
+console.log('Verified adjacent bearing guards and all rendered triangles for all heads and gripper offsets.')
+
+function processRun(job,opts={}){
+  const c=new ProcessCell(job,opts)
+  let lengthMM=0
+  for(let k=0;k<c.total&&!c.done;k++){
+    const last=c.arm
+    c.step()
+    if(c.fault){
+      assert.equal(last,c.arm,'Rejected pose was committed')
+      assert.equal(c.active,false)
+      break
+    }
+    assert(c.qd.every((w,i)=>Math.abs(w)*180/Math.PI<=speeds[i]))
+    assert(c.tau.every((t,i)=>Math.abs(t)<=torqueMax[i]))
+    if(c.active){
+      near(c.arm.tcp.y,origin.y+jobs[job].clearance)
+      if(c.lands)near(length(sub(c.arm.tcp,c.lands[c.pad])),0)
+      else lengthMM+=length(sub(c.arm.tcp,last.tcp))*1000
+    }
+  }
+  assert(c.done)
+  if(!opts.obstacle&&!opts.budget){
+    assert(!c.fault,c.issue)
+    near(c.progress,1)
+    if(c.distance&&!c.dry)near(lengthMM,c.distance,.005)
+  }
+  return c
+}
+for(const job of Object.keys(jobs)){
+  const stopped=processRun(job,{obstacle:true})
+  assert.equal(stopped.fault,'Collision stop')
+  assert.equal(stopped.issue,jobs[job].tool.title+' × Test stop')
+  assert.equal(stopped.energy,0)
+  assert.equal(processRun(job,{budget:25}).fault,'Drive limit')
+  const dry=processRun(job,{dry:true})
+  assert.equal(dry.phase,'Dry run complete')
+  assert.equal(dry.energy+dry.drop+dry.formed,0)
+  assert.equal(dry.hottest,25)
+}
+const weld=processRun('weld')
+near(weld.input,.224)
+near(weld.energy,44800)
+const slow=processRun('weld',{params:[100,5,140]})
+near(slow.input,weld.input*2)
+near(slow.width,weld.width*Math.sqrt(2))
+assert.equal(processRun('weld',{params:[200,15,200]}).phase,'Seam complete')
+const circuit=processRun('solder')
+assert.equal(circuit.formed,6)
+near(circuit.hottest,350-(350-25)*Math.exp(-1.5/.67))
+assert.equal(processRun('solder',{params:[4,350,.4]}).formed,0)
+assert.equal(processRun('solder',{params:[8,380,1.2]}).formed,8)
+const contact=circuit.lands.at(-1)
+for(const [offset,blocked] of [[v(),false],[v(0,-.0002,0),true],[v(.002),true]]){
+  const pose=inverse(add(contact,offset),circuit.tool)
+  assert.equal(!!detect(null,pose,[],circuit.fixtures),blocked)
+}
+const cut=processRun('laser')
+near(cut.energy,800/60*1000*loop)
+near(cut.drop,.067)
+near(cut.required,2.328)
+const scored=processRun('laser',{params:[3,100,200]})
+assert.equal(scored.phase,'Sheet intact')
+assert.equal(scored.drop,0)
+console.log('Verified all three process heads, dry runs, drive and contact stops, bead volume, solder thresholds and laser cutout release.')

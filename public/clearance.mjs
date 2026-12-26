@@ -63,6 +63,11 @@ export function detect(R,arm,jaws,fixtures){
     const a=volume(part)
     for(const b of surroundings){
       if(a.id===0&&b.name==='Floor')continue
+      // The final iron tip alone may touch the selected copper land.
+      // Reject penetration, off-target contact and other tools.
+      if(a.tip&&b.land&&arm.tool.job==='solder'&&b.selected&&
+          Math.hypot(arm.tcp.x-b.pos.x,arm.tcp.z-b.pos.z)<.0001&&
+          arm.tcp.y>=b.pos.y+b.half[1]-1e-9)continue
       if(b.block&&a.id>=7){
         // Pad faces are solved by Rapier. Compare the upper slider to the
         // block at the same time, before advancing either one.

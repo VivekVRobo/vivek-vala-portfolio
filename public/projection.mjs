@@ -8,8 +8,8 @@ export function projection(T,canvas){
   const projectToBed=new T.Matrix4().set(1,.5,0,0, 0,0,0,0, 0,-.5,1,0, 0,0,0,1)
   let w,h,dpr,frame,depth,base,baseDepth,key,bytes
   const work=new WeakMap()
-  function bed(){
-    const id=view.elements.join()
+  function bed(station){
+    const id=station+view.elements.join()
     if(key===id)return false
     key=id
     ctx.fillStyle='#091322'
@@ -123,7 +123,7 @@ export function projection(T,canvas){
       shadowMatrix.multiplyMatrices(view,projectToBed)
       camera.getWorldDirection(eye).negate()
       halfway.addVectors(eye,sun).normalize()
-      const refresh=bed()
+      const refresh=bed(scene.userData.station)
       const fixed=[],opaque=[],overlays=[]
       scene.traverseVisible(obj=>{
         if(!obj.isMesh||obj.name==='lane'||obj.name==='bed')return

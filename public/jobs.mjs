@@ -2,6 +2,7 @@
 // millimetres and mm/s. Tools are illustrative, with separate TCPs and masses.
 import {vec,inverse,dynamics,sub,length,G} from './robot.mjs'
 import {DT,advanceArm} from './cell.mjs'
+import {contour,seams,terminals,partFor} from './profiles.mjs'
 import {detect} from './clearance.mjs'
 export const origin=vec(.53,.30,.52)
 const {x:X,y:Y,z:Z}=origin
@@ -12,31 +13,56 @@ export const jobs={
   solder:{tool:{...vec(0,0,.19),job:'solder',title:'Soldering iron'},grams:750,clearance:0,
     controls:[['Board pads',4,8,2,6,'pads'],['Tip temperature',240,400,5,350,'°C'],['Contact time',.4,2.4,.1,1.5,'s']],
     readings:['Joints formed','Pad temperature','Pad in cycle','Peak temperature']},
+  seal:{tool:{...vec(0,0,.218),job:'seal',title:'Dispensing valve'},grams:1200,clearance:.005,
+    controls:[['Target width',2,6,.5,3.5,'mm'],['Travel speed',20,80,5,40,'mm/s'],['Pump flow',4,24,1,12,'mL/min']],
+    readings:['Bead length','Bead width','Volume used','Width error']},
   laser:{tool:{...vec(0,0,.245),job:'laser',title:'Laser head'},grams:1850,clearance:.002,
     controls:[['Sheet thickness',1,3,.5,1.5,'mm'],['Cut speed',25,100,5,60,'mm/s'],['Laser power',200,1200,50,800,'W']],
     readings:['Path traced','Energy per mm','Energy used','Melt estimate']}
 }
 const smooth=t=>t**3*(10-15*t+6*t*t)
 const motion=(a,b)=>u=>{const f=smooth(u);return vec(a.x+(b.x-a.x)*f,a.y+(b.y-a.y)*f,a.z+(b.z-a.z)*f)}
-export const radius=.038,straight=.072,loop=straight*2+2*Math.PI*radius
-// Racetrack with tangent arcs. Parameter is distance along the centreline.
-export function slot(t){
-  const d=loop*t, h=straight/2, end=Math.PI*radius
-  if(d<straight)return [-h+d,-radius]
-  if(d<straight+end){
-    const a=(d-straight)/radius
-    return [h+radius*Math.sin(a),-radius*Math.cos(a)]
+export const loop=contour('slot').length
+function addPasses(c,stage,hover,rate){
+  const welding=c.job==='weld'
+  const paths=welding?seams(c.profile,c.params[0]):[contour(c.profile)]
+  const passLength=welding?c.params[0]:paths[0].length*1000
+  c.paths=paths
+  c.distance=passLength*paths.length
+  const label=welding?'Welding':c.job==='seal'?'Dispensing':'Cutting'
+  // The length divided by the requested feed is the cruise-equivalent
+  // duration. Add symmetric acceleration and deceleration at either end.
+  const ramp=.2,total=Math.ceil((passLength/rate+ramp)/DT)*DT
+  const area=t=>t**3/ramp**2*(1-.5*t/ramp)
+  function fraction(u){
+    const t=u*total
+    return t<ramp?area(t)/(total-ramp):t>total-ramp?1-area(total-t)/(total-ramp):(t-ramp/2)/(total-ramp)
   }
-  if(d<2*straight+end)return [h-(d-straight-end),radius]
-  const a=(d-2*straight-end)/radius
-  return [-h-radius*Math.sin(a),radius*Math.cos(a)]
+  let last
+  paths.forEach(({at},pass)=>{
+    const point=t=>{
+      const [x,z]=at(t)
+      return vec(X+x,Y+jobs[c.job].clearance,Z+z)
+    }
+    const first=point(0)
+    if(pass){
+      // Arc off during the entire lift, traverse and descent.
+      stage('Lift',.5,motion(last,hover(last,.035)))
+      stage('Traverse',.62,motion(hover(last,.035),hover(first,.035)))
+      stage('Lower',.5,motion(hover(first,.035),first))
+    }else stage('Approach',1.6,motion(hover(first,.145),first))
+    stage(paths.length>1?'Seam '+(pass+1)+' of '+paths.length:label,total,
+      u=>point(fraction(u)),{active:true,fraction,pass})
+    last=point(1)
+  })
+  stage('Retract',1.15,motion(last,hover(last,.13)))
 }
 function program(c){
   const [size,rate,setting]=c.params, steps=[]
   const stage=(label,time,at,extra={})=>steps.push({label,ticks:Math.round(time/DT),at,...extra})
   const hover=(p,h)=>vec(p.x,p.y+h,p.z)
   if(c.job==='solder'){
-    const lands=Array.from({length:size},(_,i)=>vec(X+(i-(size-1)/2)*.016,Y,Z+.014))
+    const lands=terminals(c.profile,size).map(([x,z])=>vec(X+x,Y,Z+z))
     c.lands=lands
     c.heat=lands.map(()=>25)
     c.fill=lands.map(()=>0)
@@ -48,31 +74,20 @@ function program(c){
       stage(i===size-1?'Retract':'Lift',i===size-1?1.15:.32,motion(p,hover(p,i===size-1?.13:.018)),info)
     })
   }else{
-    const welding=c.job==='weld'
-    c.path=welding?t=>[(t-.5)*size/1000,0]:slot
-    c.distance=welding?size:loop*1000
-    const point=t=>{
-      const [x,z]=c.path(t)
-      return vec(X+x,Y+jobs[c.job].clearance,Z+z)
-    }
-    const first=point(0),last=point(1)
-    stage('Approach',1.6,motion(hover(first,.145),first))
-    // Integrated cubic velocity ramps at both ends. Scale delivered
-    // energy with actual travel to avoid a singularity at zero speed.
-    const ramp=.2,total=Math.ceil((c.distance/rate+ramp)/DT)*DT
-    const area=t=>t**3/ramp**2*(1-.5*t/ramp)
-    function fraction(u){
-      const t=u*total
-      return t<ramp?area(t)/(total-ramp):t>total-ramp?1-area(total-t)/(total-ramp):(t-ramp/2)/(total-ramp)
-    }
-    stage(welding?'Welding':'Cutting',total,u=>point(fraction(u)),{active:true,fraction})
-    stage('Retract',1.15,motion(last,hover(last,.13)))
-    if(welding){
+    addPasses(c,stage,hover,rate)
+    if(c.job==='weld'){
       // TWI GMAW efficiency, 20 V example. Wire volume is represented
       // as a semicircular bead with fixed 1 mm wire at 4 m/min.
       c.line=20*setting/rate
       c.input=.8*c.line/1000
       c.width=2*Math.sqrt(2*Math.PI*.5**2*(4000/60)/rate/Math.PI)
+    }else if(c.job==='seal'){
+      // Flow is proportional to actual speed through the ramps. The
+      // uncompressed deposit is approximated by a semicircular cross-section.
+      c.area=setting*1000/(60*rate)
+      c.width=Math.sqrt(8*c.area/Math.PI)
+      c.error=c.width-size
+      c.onTarget=Math.abs(c.error)<=.25
     }else{
       c.line=setting/rate
       c.required=9.7*.16*size
@@ -92,7 +107,7 @@ function fixtures(c){
     box('Circuit board',0,-.0024,0,.17,.0016,.105)
     c.lands.forEach((p,i)=>box('Pad '+(i+1),p.x-X,-.0008,p.z-Z,.008,.0016,.008,{land:true,i}))
     box('Components',0,.006,-.024,.15,.016,.044)
-  }else box('Steel',0,bottom/2,0,.26,-bottom,.17)
+  }else box(c.job==='seal'?'Flange':'Steel',0,bottom/2,0,.26,-bottom,.17)
   for(const side of [-1,1])for(const z of [-1,1]){
     box('Clamp',side*(board?.092:.135),.012,z*(board?.036:.062),.034,.038,.028)
   }
@@ -103,9 +118,11 @@ function fixtures(c){
   return blocks
 }
 export class ProcessCell {
-  constructor(job,{params,toolMass,obstacle=false,budget=100,dry=false}={}){
+  constructor(job,{params,profile,toolMass,obstacle=false,budget=100,dry=false}={}){
     const spec=jobs[job]
     this.job=job
+    this.profile=partFor(job,profile)
+    this.pass=this.dispensed=0
     this.tool=spec.tool
     this.toolMass=toolMass??spec.grams/1000
     this.params=params??spec.controls.map(row=>row[4])
@@ -162,8 +179,13 @@ export class ProcessCell {
       this.formed=this.fill.filter(f=>f>=1).length
       this.progress=(s.i+(s.active?u:((s.label==='Lift'||s.label==='Retract')?1:0)))/count
     }else if(s.active){
-      this.progress=s.fraction(u)
-      this.energy=this.dry?0:this.line*this.distance*this.progress
+      this.pass=s.pass
+      this.progress=(s.pass+s.fraction(u))/this.paths.length
+      if(this.active){
+        const travel=this.distance*this.progress
+        if(this.job==='seal')this.dispensed=this.area*travel/1000
+        else this.energy=this.line*travel
+      }
       if(this.active&&this.job==='laser'&&this.tick===s.ticks&&this.enough){
         this.separated=true
         this.released=this.elapsed
@@ -176,6 +198,7 @@ export class ProcessCell {
         this.done=true
         this.active=false
         this.phase=this.dry?'Dry run complete':this.job==='laser'?(this.separated?'Cut complete':'Sheet intact'):
+          this.job==='seal'?(this.onTarget?'Bead complete':'Off target'):
           this.job==='solder'?(this.formed===this.lands.length?'Board complete':'Incomplete joints'):'Seam complete'
       }
     }

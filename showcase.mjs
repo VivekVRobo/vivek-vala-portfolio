@@ -1,14 +1,15 @@
 export const simPath='/projects/pick-and-place'
-export const simSummary='Change the workpiece to stack blocks, weld steel plates, solder a circuit board or cut a slot in sheet metal.'
-export const simCard=`<a class="project" data-group="Robotics" data-search="pick and place pick-and-place welding soldering laser cutting workcell ur10e industrial arm torque robotics physics 3d simulation conveyor three.js rapier javascript kinematics" href="${simPath}">
-<div class="preview" aria-hidden="true"><img src="/cell.svg" alt=""></div><div class="projectCopy"><h2>Industrial robot simulator</h2><p>Switch between pick and place, MIG welding, PCB soldering and laser cutting on one six-axis arm.</p><small>Three.js, Rapier, inverse kinematics</small></div><svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12H20M12 4L20 12L12 20" stroke="currentColor" stroke-width="1.8" fill="none"/></svg></a>`
+export const simSummary='Choose a part and watch the same six-axis arm stack blocks, weld seams, solder a PCB, laser-cut sheet metal or seal a flange.'
+export const simCard=`<a class="project" data-group="Robotics" data-search="pick and place pick-and-place welding soldering laser cutting sealant dispensing flange workcell ur10e industrial arm torque robotics physics 3d simulation conveyor three.js rapier javascript kinematics" href="${simPath}">
+<div class="preview" aria-hidden="true"><img src="/cell.svg" alt=""></div><div class="projectCopy"><h2>Industrial robot simulator</h2><p>Try five jobs on one six-axis arm, from stacking blocks to laying a seal around a flange.</p><small>Three.js, Rapier, inverse kinematics</small></div><svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12H20M12 4L20 12L12 20" stroke="currentColor" stroke-width="1.8" fill="none"/></svg></a>`
 const dial=(name,id,min,max,step,value,unit)=>`<label for="${id}">${name}<output id="${id}Value" for="${id}">${value} ${unit}</output></label><input type="range" id="${id}" min="${min}" max="${max}" step="${step}" value="${value}">`
 const metric=(title,id,value)=>`<div><dt${id==='speed'?' id="speedName"':id==='blockSpeed'?' id="blockName"':''}>${title}</dt><dd id="${id}">${value}</dd></div>`
 const workpieces=[
  ['pick','Blocks','Pick and place','M3 8l9-5 9 5v9l-9 5-9-5z M3 8l9 5 9-5m-9 5v9M8 5.5l9 5'],
  ['weld','Steel plates','MIG welding','M2 5h7v15H2zM15 5h7v15h-7zM12 6v1m0 3v1m0 3v1m0 3v1'],
  ['solder','Circuit board','Soldering','M2 4h20v16H2zM6 8h6v5H6zM16 8h2m-2 4h2M6 16v1m4-1v1m4-1v1m4-1v1'],
- ['laser','Sheet metal','Laser cutting','M2 5h20v14H2zM9 9h6a3 3 0 0 1 0 6H9a3 3 0 0 1 0-6z']
+ ['laser','Sheet metal','Laser cutting','M2 5h20v14H2zM9 9h6a3 3 0 0 1 0 6H9a3 3 0 0 1 0-6z'],
+ ['seal','Flange','Dispensing','M5 2.5h14l2.5 2.5v14L19 21.5H5L2.5 19V5z M12 6.5a5.5 5.5 0 1 0 0 11a5.5 5.5 0 1 0 0-11zM6 6h.2M6 18h.2M18 6h.2M18 18h.2']
 ]
 const switcher=workpieces.map(([id,label,title,path])=>`<button type="button" data-job="${id}" aria-pressed="${id==='pick'}" disabled>
 <svg width="28" height="28" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.45"><path d="${path}"/></svg>
@@ -16,7 +17,7 @@ const switcher=workpieces.map(([id,label,title,path])=>`<button type="button" da
 export function showcase(full,link){
  return `<section class="cell" aria-label="Industrial robot simulator">
  <div class="cellTitle">${full?'<h1>Industrial robot simulator</h1>':'<h2>Industrial robot simulator</h2>'}
- ${full?link('Source on GitHub','https://github.com/VivekVRobo/vivek-vala-portfolio/blob/main/public/robot.mjs'):link('Full simulation',simPath)}</div>
+ ${full?link('Source on GitHub','https://github.com/VivekVRobo/vivek-vala-portfolio/tree/main/public'):link('Full simulation',simPath)}</div>
  <div class="workpieces" role="group" aria-label="Select a workpiece">${switcher}</div>
  <div class="machine">
   <div class="stage">
@@ -28,6 +29,7 @@ export function showcase(full,link){
     <div id="loadError" hidden>Scene unavailable. <button id="retry">Try again</button></div>
   </div>
   <div class="cellControls">
+    <div class="partChoices" id="partChoices" role="group" aria-label="Workpiece profile" hidden></div>
     <div class="cellActions"><button id="runCell" disabled>Run simulation</button><button id="resetCell" disabled>Reset</button></div>
     <div class="adjust" id="pickAdjust">
     ${dial('Block mass','mass',100,1600,50,400,'g')}
@@ -82,12 +84,13 @@ export function showcase(full,link){
  <p>I designed a custom industrial housing on a 240 mm pedestal. The joint geometry, masses and inertias come from the UR10e. The two main links measure 612.7 and 571.55 mm. Gravity is 9.81 m/s². The view uses Y up. The tool offset uses flange coordinates.</p>
  <p>Newton–Euler inverse dynamics estimates the torque needed to follow each pose using link masses, centres of mass, inertia tensors, gravity and acceleration. The tool mass acts at 52% of the tool offset. The gripped block acts at the tip during lift, transfer and placement. The shaft estimate applies the selected efficiency during motion and ideal gearing at rest. Rotor inertia, controller response, thermal effects, joint friction and impact loads are omitted.</p>
  <p>At 240 Hz, the simulator checks oriented boxes around every moving assembly, including adjacent shoulder, elbow and wrist housings. A 1 mm clearance guard can stop the arm before the visible surfaces touch. Rapier handles jaw contact and falling blocks. The simulator pauses on a predicted collision or drive limit, without modelling braking distance. The custom parallel gripper uses a reference mass from the 2F-140. The jaw forces and pad friction are adjustable assumptions. This model has no connection to physical hardware.</p>
- <p>Changing workpieces loads a fresh fixture and tool at rest. Tool lengths and masses for the three process heads are examples. Each uses its own fixed offset. The teaching model omits tool exchange motion, cables, process forces, shielding and safety enclosures. The gripper calibration applies only to the blocks.</p>
- <p>The process models illustrate energy and timing. They do not predict joint quality or provide machine settings. Heat and wire delivery per millimetre are held constant through the acceleration ramps. Cut lines and light effects are enlarged for visibility.</p>
+ <p>Changing workpieces loads a fresh fixture and tool at rest. Tool lengths and masses for the four process heads are examples. Each uses its own fixed offset. The teaching model omits tool exchange motion, cables, process forces, shielding and safety enclosures. The gripper calibration applies only to the blocks.</p>
+ <p>The process models illustrate energy and timing. They do not predict joint quality or provide machine settings. Heat, wire feed and sealant volume per millimetre are held constant through the acceleration ramps. Cut lines and light effects are enlarged for visibility.</p>
  <ul>
  <li><a href="https://www.twi-global.com/technical-knowledge/faqs/faq-what-is-the-difference-between-heat-input-and-arc-energy">TWI · Arc energy and MIG efficiency</a></li>
  <li><a href="https://www.aimsolder.com/products/sac305-lead-free-solder-alloy/">AIM Solder · SAC305 melting range</a></li>
  <li><a href="https://www.hakko.com/english/hikaru/pages/topic1.html">Hakko · Solder feed and contact time</a></li>
+ <li><a href="https://emanuals.nordson.com/automotive/zfiles/1062961.pdf#page=5">Nordson · Proportional flow control</a></li>
  <li><a href="https://www.trumpf.com/en_US/solutions/applications/laser-cutting/">TRUMPF · Laser cutting principles</a></li>
  <li><a href="https://web.cecs.pdx.edu/~wernc/ME240F20/files/ME240%20Lecture%207%208ed.pdf#page=26">Manufacturing Engineering and Technology · Melting energy, table 30.2</a></li>
  <li><a href="https://www.universal-robots.com/developer/hardware-and-motion/robot-motion-dh-parameters/">Universal Robots · Link geometry and inertia</a></li>
@@ -100,7 +103,7 @@ export function showcase(full,link){
  <li><a href="https://docs.universal-robots.com/Universal_Robots_ROS2_Documentation/doc/ur_robot_driver/ur_calibration/doc/usage.html">UR ROS 2 driver · Factory calibration</a></li>
  </ul></details>
 `:
- `<p class="cellFoot">Select a workpiece to change tools. Drag to orbit. ${link('Try the 3-DOF arm solver','/projects/3dof-robotic-arm')}</p>`}
+ `<p class="cellFoot">Choose a part, then run the arm. Drag to orbit. ${link('Try the 3-DOF arm solver','/projects/3dof-robotic-arm')}</p>`}
  <script type="module" src="/showcase.mjs"></script>
  </section>`
 }

@@ -197,12 +197,13 @@ export function createView(canvas,software){
     }
     castings.update(cell.arm,cell.pads.map(p=>p.translation()))
     transfer.visible=!job
-    scene.userData.station=job?job+cell.params[0]:'transfer'
-    if(job&&!stations.has(job)){
-      stations.set(job,workstation(T,{group,mat,box,cyl,part,steel,iron,black,orange},scene,job))
+    const station=job?job+'/'+cell.profile:'transfer'
+    scene.userData.station=job?station+cell.params[0]:station
+    if(job&&!stations.has(station)){
+      stations.set(station,workstation(T,{group,mat,box,cyl,part,steel,iron,black,orange},scene,job,cell.profile))
     }
     for(const [name,fixture] of stations){
-      fixture.root.visible=job===name
+      fixture.root.visible=station===name
       if(fixture.root.visible)fixture.update(cell)
     }
     obstacle.visible=!job&&cell.obstacle

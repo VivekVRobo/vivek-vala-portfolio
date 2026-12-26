@@ -173,6 +173,12 @@ function processRun(job,opts={}){
     }
     assert(c.qd.every((w,i)=>Math.abs(w)*180/Math.PI<=speeds[i]))
     assert(c.tau.every((t,i)=>Math.abs(t)<=torqueMax[i]))
+    if(c.profile==='twin'&&['Lift','Traverse','Lower'].includes(c.phase)){
+      assert(!c.active)
+      near(c.progress,.5)
+      near(c.energy,c.line*c.params[0])
+      if(c.phase==='Traverse')near(c.arm.tcp.y,origin.y+jobs.weld.clearance+.035)
+    }
     if(c.active){
       near(c.arm.tcp.y,origin.y+jobs[job].clearance)
       if(c.lands)near(length(sub(c.arm.tcp,c.lands[c.pad])),0)
@@ -195,7 +201,7 @@ for(const job of Object.keys(jobs)){
   assert.equal(processRun(job,{budget:25}).fault,'Drive limit')
   const dry=processRun(job,{dry:true})
   assert.equal(dry.phase,'Dry run complete')
-  assert.equal(dry.energy+dry.drop+dry.formed,0)
+  assert.equal(dry.energy+dry.drop+dry.formed+dry.dispensed,0)
   assert.equal(dry.hottest,25)
 }
 const weld=processRun('weld')
@@ -222,4 +228,36 @@ near(cut.required,2.328)
 const scored=processRun('laser',{params:[3,100,200]})
 assert.equal(scored.phase,'Sheet intact')
 assert.equal(scored.drop,0)
-console.log('Verified all three process heads, dry runs, drive and contact stops, bead volume, solder thresholds and laser cutout release.')
+const diagonal=processRun('weld',{profile:'bias'})
+near(diagonal.paths[0].at(1)[1]/diagonal.paths[0].at(1)[0],.2)
+const twin=processRun('weld',{profile:'twin'})
+near(twin.distance,320)
+near(twin.energy,89600)
+near(twin.paths[0].at(1)[0],twin.paths[1].at(0)[0])
+near(twin.paths[1].at(0)[1]-twin.paths[0].at(1)[1],.046)
+for(const profile of ['stagger','dual']){
+  const board=processRun('solder',{profile})
+  assert.equal(board.formed,6)
+  assert.equal(new Set(board.lands.map(p=>p.z)).size,2)
+  assert.equal(new Set(board.lands.map(p=>p.x)).size,profile==='dual'?3:6)
+}
+for(const [profile,mm] of [['round',92*Math.PI],['window',324+30*Math.PI],['slot',144+76*Math.PI]]){
+  const opening=profile==='slot'?cut:processRun('laser',{profile})
+  assert(opening.separated)
+  near(opening.distance,mm)
+  const bead=processRun('seal',{profile})
+  near(bead.distance,mm)
+  near(bead.dispensed,12/60*mm/40)
+  near(bead.width,Math.sqrt(40/Math.PI))
+  assert.equal(bead.phase,'Bead complete')
+  const {at}=bead.paths[0]
+  near(at(0)[0],at(1)[0])
+  near(at(0)[1],at(1)[1])
+}
+const thin=processRun('seal',{profile:'round',params:[3.5,80,12]})
+assert.equal(thin.phase,'Off target')
+near(thin.dispensed,12/60*92*Math.PI/80)
+near(thin.width,Math.sqrt(20/Math.PI))
+for(const [job,id] of Object.entries({weld:'straight',laser:'slot',seal:'window',solder:'row'}))assert.equal(new ProcessCell(job).profile,id)
+assert.equal(new ProcessCell('laser',{profile:'unknown'}).profile,'slot')
+console.log('Verified 12 profiles on four process heads, dry runs, drive and contact stops, twin-pass retraction, solder heating, insert release and sealant volume.')

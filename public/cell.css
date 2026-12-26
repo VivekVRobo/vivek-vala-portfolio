@@ -136,8 +136,8 @@
 @media(max-width:380px){.phase{flex-wrap:wrap;max-width:54%;gap:4px 8px}.camera #view{padding:0 9px}}
 
 .cell [hidden]{display:none!important}
-.workpieces{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:12px}
-.workpieces button{display:flex;align-items:center;justify-content:flex-start;gap:14px;min-height:70px;padding:10px clamp(10px,1.6vw,24px);border:1px solid var(--line);border-radius:10px;text-align:left;font-size:16px;line-height:1.28;font-weight:550;transition:background .15s,border-color .15s}
+.workpieces{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-bottom:12px}
+.workpieces button{display:flex;align-items:center;justify-content:flex-start;gap:10px;min-height:70px;padding:10px clamp(9px,1.1vw,20px);border:1px solid var(--line);border-radius:10px;text-align:left;font-size:16px;line-height:1.28;font-weight:550;transition:background .15s,border-color .15s}
 .workpieces small{display:block;margin-top:2px;color:var(--muted);font-size:14px;font-weight:430}
 .workpieces button:hover{border-color:#8c8d87}
 .workpieces button[aria-pressed=true]{border-color:#24292e;color:white;background:#1c2530}
@@ -157,7 +157,9 @@
 }
 @media(max-width:700px){
  .workpieces{grid-template-columns:1fr 1fr;margin-bottom:8px}
- .workpieces button{min-height:56px;font-size:14px}
+ .workpieces button{min-height:55px;font-size:14px}
+ .workpieces button:last-child{grid-column:span 2;justify-content:center;min-height:44px}
+ .workpieces button:last-child small{display:inline;margin-left:7px}
  .workpieces small{font-size:12px}
  .phase{max-width:55%;gap:5px;flex-wrap:wrap}
  .phase span{padding-left:6px}
@@ -168,4 +170,17 @@
 @media(max-width:365px){
  .workpieces button{gap:5px;padding:7px}
  .workpieces svg{width:18px}
+}
+
+.partChoices{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+.partChoices button{display:flex;align-items:center;flex-direction:column;gap:4px;padding:7px 0;border:1px solid #ffffff35;border-radius:8px;font-size:13px;line-height:1.25;color:#d1d5da}
+.partChoices button:hover{background:#ffffff0c;border-color:#ffffff80}
+.partChoices button[aria-pressed=true]{background:#ff793f12;border-color:#ff905d;color:#fff}
+.partChoices button[aria-pressed=true] svg{color:#ff9c68}
+@media(min-width:701px) and (max-width:960px){
+ .workpieces button{flex-direction:column;text-align:center;justify-content:center;gap:3px}
+ .partChoices{grid-column:1;grid-row:1}
+ .cellControls:has(.partChoices:not([hidden])) .adjust{grid-row:3;grid-column:1}
+ .cellControls:has(.partChoices:not([hidden])) .cellStats{grid-row:1/4}
+ .cellControls:has(.partChoices:not([hidden])) .cellHelp{grid-row:4}
 }

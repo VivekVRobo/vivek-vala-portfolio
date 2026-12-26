@@ -37,7 +37,7 @@ export function bounds(tool){
     layout.length=7
     const r=tool.job==="solder"?10:22
     layout[6]=[[-48,55,-48,48,tool.z*1000+W-85,48],
-      [-r,9,-r,r,90,r],[-9,0,-6,9,14,6]]
+      [-r,9,-r,r,90,r],[-9,0,-6,9,tool.job==="seal"?15:14,6]]
   }
   return layout
 }

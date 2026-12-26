@@ -1,7 +1,8 @@
 import {setupCalibration} from './calibrate.mjs'
 import {torqueMax,shaft,nominal} from './robot.mjs'
 import {jobs,ProcessCell} from './jobs.mjs'
-import {configurePanel,displayJob} from './job-panel.mjs'
+import {partFor} from './profiles.mjs'
+import {configurePanel,configureProfiles,displayJob} from './job-panel.mjs'
 let tool=nominal
 import {Cell,DT,G,length} from './cell.mjs'
 const el=id=>document.getElementById(id)
@@ -23,7 +24,9 @@ async function load(){
   }
   let cell,running=false,frame=0,prev=0,debt=0,visible=true,az=.47,alt=.32,zoom=1,drag
   const full=!!el('xyz')
-  const query=new URL(location.href).searchParams.get('job')
+  const search=new URL(location.href).searchParams
+  const query=search.get('job')
+  const parts=Object.fromEntries(Object.keys(jobs).map(key=>[key,partFor(key,key===query?search.get('part'):null)]))
   let job='pick'
   const params=Object.fromEntries(Object.entries(jobs).map(([key,spec])=>[key,spec.controls.map(row=>row[4])]))
   const massByTool={pick:1025,...Object.fromEntries(Object.entries(jobs).map(([key,spec])=>[key,spec.grams]))}
@@ -87,7 +90,7 @@ async function load(){
     cell?.dispose()
     const input=settings()
     if(job==='pick')cell=new Cell(R,input)
-    else cell=new ProcessCell(job,{params:[...params[job]],toolMass:massByTool[job]/1000,
+    else cell=new ProcessCell(job,{profile:parts[job],params:[...params[job]],toolMass:massByTool[job]/1000,
       obstacle:input.obstacle,budget:input.budget===100?100:25,dry:el('dry').checked})
     cell.showShapes=!!el('volumes')?.checked
     display()
@@ -108,18 +111,31 @@ async function load(){
     display()
     schedule()
   }
+  function reflectSelection(){
+    const url=new URL(full?location.href:'/projects/pick-and-place',location.href)
+    if(job==='pick')url.searchParams.delete('job')
+    else url.searchParams.set('job',job)
+    if(parts[job]===partFor(job))url.searchParams.delete('part')
+    else url.searchParams.set('part',parts[job])
+    if(!full)document.querySelector('.cellTitle a').href=url.href
+    else if(url.href!==location.href)history.replaceState(null,'',url)
+  }
   function selectJob(next){
     job=next
     if(full){
       el('post').checked=el('derate').checked=false
       el('toolMass').value=massByTool[job]
-      const url=new URL(location.href)
-      if(job==='pick')url.searchParams.delete('job')
-      else url.searchParams.set('job',job)
-      if(url.href!==location.href)history.replaceState(null,'',url)
-    }else{
-      document.querySelector('.cellTitle a').href='/projects/pick-and-place'+(job==='pick'?'':'?job='+job)
     }
+    reflectSelection()
+    configureProfiles(job,parts[job],id=>{
+      parts[job]=id
+      reflectSelection()
+      if(el('inspect').value==='auto'){
+        el('inspect').value='piece'
+        zoom=1
+      }
+      reset()
+    })
     el('dry').checked=false
     configurePanel(job,params[job],reset)
     setCamera()

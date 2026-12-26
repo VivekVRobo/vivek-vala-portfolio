@@ -189,6 +189,22 @@ export function makeCastings(T,Round,scene,tool){
       cyl(iron,13,75,0,2,31,'y').rotation.z=-.38
       cyl(nickel,7,36,0,1.4,54,'y')
       cyl(copper,4.7,6.7,0,.5,8.6,'y').rotation.z=-.57
+    }else if(tool.job==='seal'){
+      // Metering valve with a replaceable conical nozzle and feed cartridge.
+      shaft(nickel,0,15,1.6,3)
+      shaft(ceramic,15,37,5,11)
+      shaft(teal,37,47,12)
+      shaft(iron,47,61,15,16)
+      shaft(nickel,61,83,16)
+      shaft(graphite,83,102,21)
+      shaft(ceramic,102,176,20)
+      shaft(teal,176,191,24)
+      shaft(black,191,top-45,27)
+      box(iron,-25,137,0,11,114,24,4)
+      box(graphite,-24,100,0,24,31,34,5)
+      cyl(copper,-37,101,0,8,14,'x')
+      for(let j=0;j<7;j++)box(teal,-5,113+j*9,20,j%2?6:12,1.6,1.6)
+      for(const y of [91,184])shaft(nickel,y,y+3,24)
     }else{
       shaft(copper,0,12,3,6)
       shaft(ceramic,12,24,9,13)

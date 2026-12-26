@@ -1,12 +1,13 @@
 // Process fixtures use the same metre-space datum and paths as the planner.
-import {origin,slot} from './jobs.mjs'
+import {origin} from './jobs.mjs'
+import {seams,contour} from './profiles.mjs'
 import {DT} from './cell.mjs'
-export function workstation(T,{group,mat,box,cyl,part,steel,iron,black,orange},scene,job){
+export function workstation(T,{group,mat,box,cyl,part,steel,iron,black,orange},scene,job,profile){
   const root=group(scene,origin.x,origin.y,origin.z),bed=group(root)
   const lit=color=>new T.MeshBasicMaterial({color})
   const copper=mat(0xe3a047,.45,.28),blue=mat(0x15617b,.3),dark=mat(0x252d35,.42)
   const silver=mat(0x8997a4,.68,.31),ivory=mat(0xf2eedc),baked=mat(0x544138,.45)
-  const board=job==='solder',weld=job==='weld',laser=job==='laser'
+  const board=job==='solder',weld=job==='weld',laser=job==='laser',seal=job==='seal'
   // Welded frame, adjustable feet, recessed tray and bolted cross rails.
   for(const side of [-1,1]){
     for(const z of [-.115,.115]){
@@ -44,11 +45,29 @@ export function workstation(T,{group,mat,box,cyl,part,steel,iron,black,orange},s
       box(clamps,dark,x-.012*side,.0015,z,.009,.003,.023)
     }
   }
-  const marks=[],guide=[],lands=[],fillets=[],nets=[]
+  const marks=[],guide=[],lands=[],fillets=[],nets=[],welds=[]
+  // Extrusions lie in the XZ fixture plane with the top face at the datum.
+  function extrude(outline,material,depth,parent=deck){
+    const g=new T.ExtrudeGeometry(outline,{bevelEnabled:false,depth})
+    g.rotateX(-Math.PI/2)
+    return part(parent,g,material,0,-depth,0)
+  }
+  function outline(curve){
+    const path=new T.Shape()
+    for(let i=0;i<128;i++){
+      const [x,z]=curve.at(i/128)
+      if(i===0)path.moveTo(x,-z)
+      else path.lineTo(x,-z)
+    }
+    path.closePath()
+    return path
+  }
+  const gasket=mat(0x00bca9,.08,.3)
+  let sealPath
+  const route=laser||seal?contour(profile):null
   const gold=mat(0xffb438,.39,.38),tin=mat(0xd4dce3,.65,.21)
   const hot=lit(0xff7d17),ice=lit(0x7deaff),white=lit(0xfffff0),mark=mat(0x313032,.16)
-  let slug,sheet,bead,trace,light,spot,contact,wire,glow
-  const tint=[]
+  let slug,sheet,trace,light,spot,contact,wire,glow
   const sparks=[]
   if(board){
     const resin=mat(0x075942,.09,.54),traceMat=mat(0x54a580,.1,.5)
@@ -81,12 +100,12 @@ export function workstation(T,{group,mat,box,cyl,part,steel,iron,black,orange},s
     for(let i=0;i<8;i++){
       const network=group(holder)
       nets.push(network)
-      box(network,traceMat,0,-.0015,.005,.0012,.00016,.033)
-      box(network,traceMat,0,-.0015,.031,.0012,.00017,.025)
-      box(network,ivory,0,-.0014,.024,.006,.00015,.0008)
-      for(let j=0;j<3;j++)box(network,copper,(j-1)*.003,-.0014,.039,.0016,.0002,.009)
-      lands.push(cyl(network,gold,0,-.0008,.014,.004,.0016))
-      fillets.push(cyl(network,tin,0,.0008,.014,.0039,.0016,'y',.0016))
+      // The dual row routes the second bank towards the edge contacts.
+      box(network,traceMat,0,-.0015,.012,.0012,.00016,.045)
+      box(network,ivory,0,-.0014,.004,.006,.00015,.0008)
+      for(let j=0;j<3;j++)box(network,copper,(j-1)*.003,-.0014,.042,.0016,.0002,.009)
+      lands.push(cyl(network,gold,0,-.0008,0,.004,.0016))
+      fillets.push(cyl(network,tin,0,.0008,0,.0039,.0016,'y',.0016))
     }
     wire=cyl(root,tin,0,.00165,0,.00043,.0036)
     wire.rotation.z=-.57
@@ -94,16 +113,83 @@ export function workstation(T,{group,mat,box,cyl,part,steel,iron,black,orange},s
     spot=cyl(root,contact,0,.0002,0,.003,.0004)
   }else{
     if(weld){
-      for(const s of [-1,1])box(deck,silver,0,-.003,s*.043,.26,.006,.084,.0006)
-      box(deck,black,0,-.004,0,.26,.002,.002)
-      // Illustrative heat tint alongside the deposit, scaled by line energy.
-      for(const color of [0x88705a,0x60596b,0x485065]){
-        tint.push(box(root,mat(color,.42,.5),0,0,0,1,.00012,1))
+      const cuts=seams(profile,160)
+      const ends=cuts.map(({angle,z})=>[z-.13*Math.tan(angle),z+.13*Math.tan(angle)])
+      const edges=[[-.085,-.085],...ends,[.085,.085]]
+      for(let j=1;j<edges.length;j++){
+        const shape=new T.Shape()
+        const [a,b]=edges[j-1],[c,d]=edges[j]
+        const low=j===1?0:.001,high=j===edges.length-1?0:.001
+        shape.moveTo(-.13,-a-low)
+        shape.lineTo(.13,-b-low)
+        shape.lineTo(.13,-d+high)
+        shape.lineTo(-.13,-c+high)
+        shape.closePath()
+        extrude(shape,silver,.006)
       }
-      bead=cyl(root,iron,0,.0002,0,.5,1,'x')
-      for(let i=0;i<100;i++){
-        const beadlet=cyl(root,i%3?steel:silver,0,.0002,0,.5,1,'x')
-        marks.push(beadlet)
+      for(const [index,cut] of cuts.entries()){
+        const line=group(root,0,0,cut.z)
+        line.rotation.y=-cut.angle+Math.PI*index
+        box(line,black,0,-.004,0,.26/Math.cos(cut.angle),.002,.002)
+        const tint=[0x88705a,0x60596b,0x485065].map(color=>box(line,mat(color,.42,.5),0,0,0,1,.00012,1))
+        const bead=cyl(line,iron,0,.0002,0,.5,1,'x')
+        const ripples=Array.from({length:100},(_,i)=>cyl(line,i%3?steel:silver,0,.0002,0,.5,1,'x'))
+        welds.push({tint,bead,ripples})
+      }
+    }else if(seal){
+      const flange=new T.Shape()
+      flange.moveTo(-.12,.079)
+      for(const [x,y] of [[.12,.079],[.13,.069],[.13,-.069],[.12,-.079],[-.12,-.079],[-.13,-.069],[-.13,.069]])flange.lineTo(x,y)
+      flange.closePath()
+      flange.holes.push(outline(contour(profile,.011)))
+      for(const side of [-1,1]){
+        for(const x of [-.095,0,.095]){
+          const hole=new T.Path()
+          hole.absarc(x,side*.061,.0055,0,2*Math.PI,false)
+          flange.holes.push(hole)
+          cyl(deck,black,x,-.006,side*.061,.0055,.0003)
+        }
+        for(const x of [-.095,.095]){
+          cyl(deck,iron,x,-.006,0,.006,.0004)
+          const hole=new T.Path()
+          hole.absarc(x,0,.006,0,2*Math.PI,false)
+          flange.holes.push(hole)
+        }
+      }
+      extrude(flange,mat(0xb0bbc3,.58,.34),.006)
+      // A continuous half-tube with a circular crown, following the valve.
+      // The cross-section is updated when flow or travel speed changes.
+      const count=192, sides=8
+      const geometry=new T.BufferGeometry()
+      const xyz=new T.BufferAttribute(new Float32Array((count+1)*(sides+1)*3),3)
+      const indices=[]
+      for(let j=0;j<count;j++)for(let k=0;k<sides;k++){
+        const i=j*(sides+1)+k
+        indices.push(i,i+sides+1,i+1,i+1,i+sides+1,i+sides+2)
+      }
+      geometry.setAttribute('position',xyz)
+      geometry.setIndex(indices)
+      const bead=part(root,geometry,gasket,0,.00002,0)
+      let width
+      sealPath=(dia,done)=>{
+        if(dia!==width){
+          width=dia
+          for(let j=0;j<=count;j++){
+            const t=j/count,[x,z]=route.at(t)
+            const [x0,z0]=route.at((t+1-.0001)%1),[x1,z1]=route.at((t+.0001)%1)
+            const a=Math.atan2(z1-z0,x1-x0)
+            for(let k=0;k<=sides;k++){
+              const phi=Math.PI*k/sides,r=dia/2*Math.cos(phi)
+              xyz.setXYZ(j*(sides+1)+k,x-r*Math.sin(a),dia/2*Math.sin(phi),z+r*Math.cos(a))
+            }
+          }
+          xyz.needsUpdate=true
+          geometry.computeVertexNormals()
+          geometry.computeBoundingBox()
+          geometry.computeBoundingSphere()
+        }
+        geometry.setDrawRange(0,Math.round(count*done)*sides*6)
+        bead.visible=done>0
       }
     }else{
       // Slats leave the whole slot clear. A released slug falls to the tray.
@@ -114,45 +200,38 @@ export function workstation(T,{group,mat,box,cyl,part,steel,iron,black,orange},s
       box(deck,dark,0,-.0715,0,.185,.009,.11)
       const shape=new T.Shape()
       shape.moveTo(-.13,-.085);shape.lineTo(.13,-.085);shape.lineTo(.13,.085);shape.lineTo(-.13,.085);shape.closePath()
-      const insert=new T.Shape()
-      for(let i=0;i<=128;i++){
-        const [x,z]=slot(i/128)
-        if(i===0)insert.moveTo(x,-z)
-        else insert.lineTo(x,-z)
-      }
-      insert.closePath()
+      const insert=outline(route)
       shape.holes.push(insert)
-      const extrude=(outline,material)=>{
-        const g=new T.ExtrudeGeometry(outline,{bevelEnabled:false,depth:1})
-        g.rotateX(-Math.PI/2)
-        return part(root,g,material,0,0,0)
-      }
-      sheet=extrude(shape,silver)
+      sheet=extrude(shape,silver,1,root)
       sheet.userData.fixed=true
-      slug=extrude(insert,silver)
+      slug=extrude(insert,silver,1,root)
       for(let i=0;i<128;i++){
-        const [x,z]=slot(i/128),[u,v]=slot((i+1)/128)
+        const [x,z]=route.at(i/128),[u,v]=route.at((i+1)/128)
         const segment=box(root,mark,(x+u)/2,.00012,(z+v)/2,Math.hypot(u-x,v-z)+.0002,.00032,.0015)
         segment.rotation.y=-Math.atan2(v-z,u-x)
         marks.push(segment)
       }
     }
-    for(let i=0;i<48;i++)guide.push(cyl(root,blue,0,.0001,0,.0009,.0003))
+    for(let i=0;i<(welds.length||1)*48;i++)guide.push(cyl(root,blue,0,.0001,0,.0009,.0003))
     trace=group(root)
-    const h=weld?.004:.002
-    glow=cyl(trace,new T.MeshBasicMaterial({color:weld?0x53cafa:0xff6f1f,opacity:.35,
-      transparent:true,depthWrite:false}),0,.00065,0,weld?.009:.004,.0003)
-    glow.castShadow=false
-    cyl(trace,white,0,h/2,0,.0009,h)
-    cyl(trace,weld?ice:hot,0,.00065,0,weld?.0048:.0027,.0009)
-    cyl(trace,white,0,.0012,0,weld?.003:.0015,.0005)
-    light=new T.PointLight(weld?0x65d8ff:0xff9528,.02,.072,2)
-    light.position.y=.007
-    trace.add(light)
-    for(let i=0;i<18;i++){
-      const spark=box(trace,i%3?hot:white,0,0,0,.0006,.0038,.0006)
-      spark.castShadow=false
-      sparks.push(spark)
+    if(seal){
+      cyl(trace,gasket,0,.0025,0,.0012,.005)
+    }else{
+      const h=weld?.004:.002
+      glow=cyl(trace,new T.MeshBasicMaterial({color:weld?0x53cafa:0xff6f1f,opacity:.35,
+        transparent:true,depthWrite:false}),0,.00065,0,weld?.009:.004,.0003)
+      glow.castShadow=false
+      cyl(trace,white,0,h/2,0,.0009,h)
+      cyl(trace,weld?ice:hot,0,.00065,0,weld?.0048:.0027,.0009)
+      cyl(trace,white,0,.0012,0,weld?.003:.0015,.0005)
+      light=new T.PointLight(weld?0x65d8ff:0xff9528,.02,.072,2)
+      light.position.y=.007
+      trace.add(light)
+      for(let i=0;i<18;i++){
+        const spark=box(trace,i%3?hot:white,0,0,0,.0006,.0038,.0006)
+        spark.castShadow=false
+        sparks.push(spark)
+      }
     }
   }
   for(const g of [bed,deck,clamps])g.traverse(o=>{if(o.isMesh)o.userData.fixed=true})
@@ -167,6 +246,11 @@ export function workstation(T,{group,mat,box,cyl,part,steel,iron,black,orange},s
         nets[i].visible=!!p
         if(!p)continue
         nets[i].position.x=p.x-origin.x
+        lands[i].position.z=fillets[i].position.z=p.z-origin.z
+        // Shared traces are drawn once on boards with aligned pairs.
+        for(const item of nets[i].children)if(item!==lands[i]&&item!==fillets[i]){
+          item.visible=profile!=='dual'||i<size/2
+        }
         const f=c.fill[i]
         fillets[i].visible=f>0
         fillets[i].scale.setScalar(Math.max(.01,Math.cbrt(f)))
@@ -188,40 +272,46 @@ export function workstation(T,{group,mat,box,cyl,part,steel,iron,black,orange},s
       sheet.position.y=-depth
       slug.position.y=-depth-c.drop
       // Keep the released insert clear of the aperture as it drops.
-      slug.scale.x=c.separated?1-.00016/.074:1
-      slug.scale.z=c.separated?1-.00016/.038:1
+      slug.scale.x=c.separated?1-.00016/route.halfWidth:1
+      slug.scale.z=c.separated?1-.00016/route.halfDepth:1
       sheet.scale.y=slug.scale.y=depth
       deck.position.y=-depth
       marks.forEach((m,i)=>{
         m.visible=(i+.5)/marks.length<=done
         m.material=c.enough?mark:baked
       })
+    }else if(seal){
+      sealPath(c.width/1000,done)
     }else{
-      const len=size/1000, dia=c.width/1000
-      tint.forEach((m,i)=>{
-        m.visible=done>0
-        m.position.set((done-1)*len/2,.00009+i*.00009,0)
-        m.scale.set(Math.max(.00001,done*len),1,dia+(.010-.003*i)*Math.sqrt(c.input/.224))
-      })
-      bead.visible=done>0
-      bead.position.x=(done-1)*len/2
-      bead.scale.set(dia,Math.max(.00001,done*len),dia)
-      marks.forEach((m,i)=>{
-        m.visible=(i+1)*.002<=done*len
-        if(!m.visible)return
-        m.position.x=-len/2+.001+.002*i
-        m.scale.set(dia*1.08,.0012,dia*1.08)
-        m.material=c.active&&done*len-.002*i<.006?hot:i%3?steel:silver
+      const len=size/1000,dia=c.width/1000
+      welds.forEach(({tint,bead,ripples},pass)=>{
+        const fill=Math.min(1,Math.max(0,done*welds.length-pass))
+        tint.forEach((m,i)=>{
+          m.visible=fill>0
+          m.position.set((fill-1)*len/2,.00009+i*.00009,0)
+          m.scale.set(Math.max(.00001,fill*len),1,dia+(.010-.003*i)*Math.sqrt(c.input/.224))
+        })
+        bead.visible=fill>0
+        bead.position.x=(fill-1)*len/2
+        bead.scale.set(dia,Math.max(.00001,fill*len),dia)
+        ripples.forEach((m,i)=>{
+          m.visible=(i+1)*.002<=fill*len
+          if(!m.visible)return
+          m.position.x=-len/2+.001+.002*i
+          m.scale.set(dia*1.08,.0012,dia*1.08)
+          m.material=c.active&&pass===c.pass&&fill*len-.002*i<.006?hot:i%3?steel:silver
+        })
       })
     }
     guide.forEach((g,i)=>{
-      const u=i/guide.length,[x,z]=c.path(u)
+      const u=i/guide.length,[x,z]=c.paths[Math.floor(i/48)].at((i%48)/48)
       g.visible=done===0||u>done
       g.position.set(x,.00014,z)
     })
     trace.visible=c.active
     if(!c.active)return
     trace.position.set(tcp.x-origin.x,0,tcp.z-origin.z)
+    if(seal)return
     const intensity=weld?c.input/.224:Math.min(1.5,c.line/14)
     glow.scale.setScalar(Math.min(1.6,Math.sqrt(intensity)))
     light.intensity=.018*intensity

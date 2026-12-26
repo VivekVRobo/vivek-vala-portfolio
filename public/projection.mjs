@@ -81,7 +81,7 @@ export function projection(T,canvas){
       screen[k+3]=m.isMeshBasicMaterial?1:.61+.14*v*q+.44*diffuse+.25*rim
       screen[k+4]=spec*spec*glossy+rim**6*20
     }
-    const count=ix?ix.length:xyz.length/3
+    const count=Math.min(g.drawRange.count,ix?ix.length:xyz.length/3)
     for(let i=0;i<count;i+=3){
       const a=6*(ix?ix[i]:i),c=6*(ix?ix[i+1]:i+1),d=6*(ix?ix[i+2]:i+2)
       const x0=screen[a],y0=screen[a+1],x1=screen[c],y1=screen[c+1],x2=screen[d],y2=screen[d+1]

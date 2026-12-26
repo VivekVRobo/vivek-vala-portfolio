@@ -57,12 +57,23 @@ The simulator at `/projects/pick-and-place` adapts the conveyor and stacking seq
 
 ### Workpiece presets
 
-The homepage and project view share a workpiece selector. The original project URL is stable. Append `?job=weld`, `?job=solder` or `?job=laser` to start with a particular fixture. Changing fixtures resets the running cycle. A dry run executes motion with power off. Playback rate only changes how many 240 Hz updates run per frame.
+The homepage and project view share a workpiece selector. The original project URL is stable. Use the optional query parameters below to open a specific part. The first profile in each row is the default. Changing fixtures resets the running cycle. A dry run executes motion with power off. Playback rate only changes how many 240 Hz updates run per frame.
 
+| Fixture | Job | Part | Example |
+| --- | --- | --- | --- |
+| Blocks | Default | Three transfers | `/projects/pick-and-place` |
+| Steel plates | `weld` | `straight`, `bias`, `twin` | `?job=weld&part=twin` |
+| Circuit board | `solder` | `row`, `stagger`, `dual` | `?job=solder&part=dual` |
+| Sheet metal | `laser` | `slot`, `round`, `window` | `?job=laser&part=round` |
+| Flange | `seal` | `window`, `round`, `slot` | `?job=seal&part=slot` |
+
+- `public/profiles.mjs` defines curves in local metres. Each preview, tool trajectory and 3D workpiece uses the same layout. The twin joint program lifts 35 mm with the arc off, crosses to the next joint and returns along the second seam. The length slider sets the length per seam.
 - `public/jobs.mjs` plans vertical approach and retract, continuous straight and tangent-arc paths with smooth velocity ramps, or separate point contacts. Each fixed tool uses the same IK, Newton–Euler implementation and clearance checks as the parallel gripper. TCP and mass defaults are illustrative. Only the iron tip may touch a selected land, with no penetration allowed.
 - `public/stations.mjs` and `public/castings.mjs` draw interchangeable tools, fixtures and process results. `public/job-panel.mjs` renders the active controls and readouts. Changing setup replaces the head at rest. There is no simulated tool magazine, controller output or equipment connection.
 - MIG heat input uses [TWI's 0.8 efficiency](https://www.twi-global.com/technical-knowledge/faqs/faq-what-is-the-difference-between-heat-input-and-arc-energy). The width estimate assumes a semicircular deposit and constant wire volume per unit travel. There is no metallurgical or penetration model.
 - An independent first-order thermal model per pad gates solder feed at the [SAC305 liquidus](https://www.aimsolder.com/products/sac305-lead-free-solder-alloy/). Heating, cooling and minimum feed time are illustrative. No wetting or electrical inspection is inferred.
 - A laser slot closes after 144 mm plus two 38 mm radius semicircles. The model compares line energy at 20% assumed coupling with a 0.16 mm kerf and 9.7 J/mm³ (within the steel range in [Table 30.2](https://web.cecs.pdx.edu/~wernc/ME240F20/files/ME240%20Lecture%207%208ed.pdf#page=26)). The insert falls under gravity into the tray only if the estimate is met around the entire loop. The rendered trace is enlarged. No piercing, gas flow, diffusion or optics are solved.
+
+- The flange uses [proportional flow](https://emanuals.nordson.com/automotive/zfiles/1062961.pdf#page=5) through speed changes. With travel in mm/s and pump flow in mL/min, area in mm² is 1000 × flow ÷ (60 × travel speed). With a semicircular section, width is √(8 × area ÷ π). Volume is area × traced length ÷ 1000 in mL. The width tolerance of ±0.25 mm is illustrative. No valve lag, viscosity, curing, compression or leak testing is modelled.
 
 All process settings are for illustration. Real machine operation requires independent validation and safeguarding.

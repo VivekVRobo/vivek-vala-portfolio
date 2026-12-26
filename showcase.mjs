@@ -11,7 +11,7 @@ const workpieces=[
  ['laser','Sheet metal','Laser cutting','M2 5h20v14H2zM9 9h6a3 3 0 0 1 0 6H9a3 3 0 0 1 0-6z'],
  ['seal','Flange','Dispensing','M5 2.5h14l2.5 2.5v14L19 21.5H5L2.5 19V5z M12 6.5a5.5 5.5 0 1 0 0 11a5.5 5.5 0 1 0 0-11zM6 6h.2M6 18h.2M18 6h.2M18 18h.2']
 ]
-const switcher=workpieces.map(([id,label,title,path])=>`<button type="button" data-job="${id}" aria-pressed="${id==='pick'}" disabled>
+const switcher=workpieces.map(([id,label,title,path])=>`<button type="button" data-job="${id}" aria-label="${label} ${title}" aria-pressed="${id==='pick'}" disabled>
 <svg width="28" height="28" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.45"><path d="${path}"/></svg>
 <span>${label}<small>${title}</small></span></button>`).join('')
 export function showcase(full,link){

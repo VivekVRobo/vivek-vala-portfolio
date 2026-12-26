@@ -158,6 +158,15 @@ async function load(){
   el('runCell').onclick=()=>{
     if(cell.done)reset()
     running=!running
+    // After adjusting the lower controls on a phone, keep both the tool and
+    // the Pause button in reach. Leave a fully visible scene in place.
+    if(running&&matchMedia('(max-width: 700px)').matches){
+      const scene=canvas.getBoundingClientRect()
+      const bottom=el('runCell').getBoundingClientRect().bottom
+      if(scene.top<0&&bottom-scene.top+22<=innerHeight){
+        canvas.scrollIntoView({block:'start',behavior:'instant'})
+      }
+    }
     prev=0
     display()
     schedule()

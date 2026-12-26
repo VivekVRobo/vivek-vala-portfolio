@@ -14,6 +14,8 @@ document.addEventListener('keydown',e=>{
   }
 })
 document.addEventListener('click',e=>{if(!e.target.closest('header'))setMenu(false)})
+document.addEventListener('focusin',e=>{if(!e.target.closest('header'))setMenu(false)})
+matchMedia('(max-width:840px)').addEventListener('change',()=>setMenu(false))
 const demo=find('#demo')
 if(demo && typeof demo.showModal==='function'){
   const video=demo.querySelector('video')
@@ -47,19 +49,41 @@ if(copyAddress && navigator.clipboard?.writeText){
   }
 }
 if(find('#query')){
-  const query=find('#query'), group=find('#group')
+  const query=find('#query'),layout=find('#layout')
+  const tabs=[...document.querySelectorAll('[data-filter]')]
+  const rows=[...document.querySelectorAll('.project')]
+  const params=new URLSearchParams(location.search)
+  let group=tabs.find(t=>t.dataset.filter===params.get('area'))?.dataset.filter||''
+  query.value=params.get('q')||''
+  let list=params.get('view')==='list'
   function filter(){
+    const term=query.value.toLowerCase().trim()
     let count=0
-    for(const row of document.querySelectorAll('.project')){
-      row.hidden=(group.value!=='' && group.value!==row.dataset.group)||!row.dataset.search.includes(query.value.toLowerCase().trim())
+    for(const row of rows){
+      row.hidden=(group!=='' && group!==row.dataset.group)||!row.dataset.search.includes(term)
       if(!row.hidden)count++
     }
+    for(const t of tabs)t.setAttribute('aria-pressed',String(t.dataset.filter===group))
+    find('#results').classList.toggle('list',list)
+    layout.setAttribute('aria-pressed',String(list))
+    layout.querySelector('path').setAttribute('d',list?'M3 6h7M14 6h7M3 18h7M14 18h7':'M3 5h18M3 12h18M3 19h18')
+    layout.title=list?'Show gallery':'Show list'
     find('#count').textContent=count+' project'+(count===1?'':'s')
     find('#empty').hidden=count>0
+    const url=new URL(location.href)
+    for(const [key,val] of [['q',query.value],['area',group],['view',list?'list':'']]){
+      if(val)url.searchParams.set(key,val)
+      else url.searchParams.delete(key)
+    }
+    if(location.href!==url.href)history.replaceState(null,'',url)
   }
-  query.oninput=group.onchange=filter
-  find('#clear').onclick=()=>{query.value=group.value='';filter();query.focus()}
+  for(const tab of tabs)tab.onclick=()=>{group=tab.dataset.filter;filter()}
+  layout.hidden=false
+  layout.onclick=()=>{list=!list;filter()}
+  query.oninput=filter
+  find('#clear').onclick=()=>{query.value=group='';filter();query.focus()}
   window.addEventListener('pageshow',filter)
+  filter()
 }
 if(find('#print'))find('#print').onclick=()=>window.print()
 if(find('#mail')){

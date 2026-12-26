@@ -2,7 +2,7 @@ import {createServer} from 'node:http'
 import {readFile} from 'node:fs/promises'
 import {extname, resolve, sep} from 'node:path'
 const root=resolve('dist')
-const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.webp':'image/webp','.jpg':'image/jpeg','.svg':'image/svg+xml','.mp4':'video/mp4','.woff2':'font/woff2'}
+const mime={'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.webp':'image/webp','.jpg':'image/jpeg','.svg':'image/svg+xml','.mp4':'video/mp4','.woff2':'font/woff2'}
 createServer(async(req,res)=>{
   try {
     const url=new URL(req.url,'http://localhost')

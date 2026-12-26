@@ -52,13 +52,13 @@ export const work = [
   },
   {
     id:'custom-pcb-motor-driver',
-    summary:'A preliminary KiCad board design uses a dual H-bridge to drive two motors.',
+    summary:'A 45 × 35 mm board outline and circuit plan for driving two brushed DC motors.',
     name:'Dual motor driver PCB', group:'Electronics', tools:'KiCad, TI DRV8848, H-bridges',
     lead:'A preliminary board design for driving two motors from a TI DRV8848.',
     title:'Before the first board',
-    story:'I put the dual H-bridge circuit, board layout and parts list together in KiCad. The project includes electrical calculations and preliminary manufacturing files.',
+    story:'I defined a 45 × 35 mm board outline in KiCad and named the power, control and motor connections. Component placement and routing are still open.',
     focus:'The bring-up plan separates design checks from measurements that require an assembled board. The parts list links components back to the design.',
-    result:'The available evidence covers calculations and automated checks. Native CAD review, fabrication, assembly and bench measurements are still ahead.'
+    result:'The project includes electrical calculations and automated checks. The board still needs layout review, fabrication and bench testing.'
   },
   {
     id:'robotic-character-interface',
@@ -115,7 +115,7 @@ export const work = [
 export const notes = [
   {
     id:'reading-a-slam-trajectory',
-    summary:'What 444 position samples tell me about one simulated robot journey.',
+    summary:'I compared the path a robot estimated with the path Gazebo recorded.',
     name:'What does 2.33 cm of error mean?', links:[1],
     copy:[
       'On the plot from my Gazebo run, the orange and blue paths almost sit on top of each other. Zoom in and you can see small gaps, especially as the robot turns.',

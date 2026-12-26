@@ -23,7 +23,7 @@ small{display:block;font-size:14px;font-weight:500;color:var(--muted)}
 .skip{position:absolute;top:-150px;left:12px;padding:12px;background:white;z-index:20}
 .skip:focus{top:10px}
 header{position:relative;z-index:5}
-.bar,.pair,.actions,.link,.talk,.solid,nav,.sectionTitle,.feature>div+div,.filters{display:flex;align-items:center}
+.bar,.pair,.actions,.link,.talk,.solid,nav,.sectionTitle,.feature>div+div{display:flex;align-items:center}
 .bar,.feature>div+div,.sectionTitle{justify-content:space-between}
 .bar{height:clamp(70px,5.6vw,82px);position:relative}
 .bar:after{content:'';position:absolute;bottom:0;inset-inline:var(--pad);height:1px;background:var(--line)}
@@ -75,10 +75,6 @@ a:hover>.ne,.row:hover .arrow,.feature:hover .arrow,button:hover>.ne{translate:2
 .feature p{font-size:16px}
 .block{margin-top:clamp(32px,3.4vw,52px);padding-top:clamp(24px,2.6vw,38px);border-top:1px solid var(--line)}
 .split{display:grid;grid-template-columns:1fr 2.2fr;gap:4vw}
-@media(min-width:841px){
-  .career .sectionTitle{display:block;margin:0}
-  .career .link{margin-top:8px}
-}
 .jobs article+article{margin-top:20px;border-top:1px solid var(--line);padding-top:20px}
 .jobs p,.qualification p,.sheet article p{margin-top:6px}
 .jobs p,.qualification p{font-size:clamp(17px,1.26vw,18px);line-height:1.45}
@@ -87,8 +83,6 @@ a:hover>.ne,.row:hover .arrow,.feature:hover .arrow,button:hover>.ne{translate:2
 .row small,.row span{color:var(--muted)}
 .row:hover{background:#f0eee9}
 .row .arrow{width:22px;height:22px}
-.project span{font-size:15px}
-.next{grid-template-columns:auto 1fr auto;margin-top:38px}
 .mast,.article,.studio main>.wrap,.sheet{padding-top:clamp(32px,3.25vw,48px)}
 .mast{padding-bottom:clamp(24px,2.1vw,32px)}
 .mast h1+p,.studio h1+p{margin-top:12px}
@@ -125,9 +119,6 @@ form{display:grid;gap:24px}
 label{display:block;font-weight:550;font-size:16px}
 input,select,textarea{margin-top:8px;border:1px solid #9aa294;border-radius:6px;padding:13px 15px;width:100%;background:#fffefa;font-weight:430}
 textarea{resize:vertical}
-.filters{gap:16px;align-items:end;margin:0 0 22px}
-.filters label:first-child{width:min(50%,450px)}
-.filters output{margin:0 0 12px auto}
 output{font:var(--mono)}
 #empty{padding-block:25px}
 #empty p{margin-bottom:18px}
@@ -141,8 +132,6 @@ input[type=range]{display:block;padding:0;accent-color:#d03b00;cursor:pointer;he
 .row div{min-width:0}
 .row.note{grid-template-columns:minmax(0,1fr) auto}
 .note:hover .arrow{translate:3px 0}
-.project{grid-template-columns:32px minmax(0,1fr) minmax(100px,14%) auto}
-.project span{align-self:start;padding-top:2px}
 .contactIntro{margin-top:16px;max-width:38ch}
 .prose p a{text-decoration:underline;text-underline-offset:3px}
 .prose p a:hover{text-decoration-color:var(--accent)}
@@ -152,7 +141,6 @@ input[type=range]{display:block;padding:0;accent-color:#d03b00;cursor:pointer;he
 .experience .block{margin-top:26px;padding-top:26px}
 
 .actions>.link{margin-right:clamp(16px,2vw,32px);gap:4px}
-.about aside .also{border:0;margin:0;padding:0}
 .experience .split h2{font-size:clamp(23px,2.1vw,30px)}
 .watch svg{width:23px;height:23px;transition:color .2s}
 .watch:hover svg{color:#c53608}
@@ -235,10 +223,6 @@ main{flex:1}
   .split,.contact .article{grid-template-columns:1fr;gap:16px}
   aside{position:static}
   aside :is(small,p){margin:8px 0;max-width:none}
-  .article aside{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 16px}
-  .article aside p{order:4;width:100%;font-size:15px}
-  .about aside .also{display:flex;flex-wrap:wrap;gap:0 16px;border:0;padding:0;margin:0}
-  .career .sectionTitle{margin-bottom:0}
   .features{grid-template-columns:1fr 1fr;gap:28px 16px}
   .feature:first-child{grid-column:1/-1}
   .feature:first-child .cover{aspect-ratio:2}
@@ -272,34 +256,21 @@ main{flex:1}
   .row h3{font-size:19px}
   .row .arrow{width:20px;height:20px}
   .row:hover{padding-inline:0}
-  .project span{grid-area:2/2;font-size:13px;padding:0}
   .row p{font-size:15px}
   .row small{font-size:13px}
-  .about .article aside{gap:0 16px}
-  .article aside small{padding-top:0}
-  .article aside p{margin:2px 0}
   .contact .article{gap:22px}
-  .contact .also{margin-top:18px;padding-top:12px}
-  .next{grid-template-columns:auto 1fr auto}
-  .filters{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-  .filters label,.filters label:first-child{width:100%;min-width:0;font-size:14px}
-  .filters output{grid-column:1/-1;margin:0}
   input,select,textarea{padding:11px 8px;font-size:16px}
   .mast,.article,.sheet{padding-top:26px}
   .prose h1,.sheet h1,.contact h1{font-size:clamp(30px,8.6vw,40px)}
   .prose h2{margin-top:24px}
   .prose .lead,.lead,.blog .prose p:first-of-type{margin:12px 0 18px}
   .prose figure{margin:22px 0}
-  .article aside{justify-content:start}
-  .article aside small{order:-1;width:100%;margin:0}
-  .about aside .also .link{font-size:16px}
   .photos{gap:12px}
 }
 @media(max-width:370px){
   .sectionTitle{flex-wrap:wrap;gap:0 6px}
   .sectionTitle h2{font-size:22px}
   .sectionTitle .link{font-size:13px}
-  .filters{grid-template-columns:1fr}
   .identity .pair{gap:12px}
   .identity .solid{padding-inline:12px;gap:6px}
   .identity .pair a{font-size:14px}
@@ -337,5 +308,3 @@ main{flex:1}
 .detector:after{content:"";position:absolute;inset:0;background:#ff5c1a;opacity:var(--strength);border-radius:50%}
 .experience .mast .lead{margin-bottom:0}
 .identity p,.prose .lead,.row p,.feature p{text-wrap:pretty}
-@media(max-width:370px){.about aside .also .link{font-size:14px;gap:1px}}
-@media(max-width:840px){.about aside .also{flex-wrap:wrap}}

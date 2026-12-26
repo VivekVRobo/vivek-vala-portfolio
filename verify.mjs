@@ -28,3 +28,23 @@ for(const page of files){
   }
 }
 console.log(files.length+' pages checked, including '+work.length+' projects, '+notes.length+' notes, editor and 404.')
+
+// Cross-check the interactive side view by reconstructing its endpoint.
+const {solve,limit,L,H}=await import('./public/kinematics.mjs')
+assert.equal(solve(201,H),null)
+for(let x=0;x<=240;x+=2) for(let z=0;z<=260;z+=2){
+  const [r,h]=limit(x,z)
+  const {shoulder,elbow,joint}=solve(r,h)
+  assert(Math.abs(joint[0]+L*Math.cos(shoulder+elbow)-r)<1e-8)
+  assert(Math.abs(joint[1]+L*Math.sin(shoulder+elbow)-h)<1e-8)
+}
+const directory=readFileSync('dist/projects.html','utf8')
+assert.equal(directory.match(/class="project"/g)?.length,work.length)
+assert.equal(directory.match(/class="preview"/g)?.length,work.length)
+assert(home.includes('data-rig') && home.includes('src="/rig.mjs"'))
+for(const page of files){
+  const html=readFileSync('dist/'+page,'utf8')
+  const ids=[...html.matchAll(/\sid="([^"]+)"/g)].map(m=>m[1])
+  assert.equal(new Set(ids).size,ids.length,'Duplicate identifier on '+page)
+  assert(!html.includes('NaN'),page)
+}

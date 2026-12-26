@@ -1,9 +1,11 @@
+import {rig} from './arm.mjs'
+import {art} from './previews.mjs'
 import {cpSync,readFileSync,writeFileSync,mkdirSync,rmSync} from 'node:fs'
 import {work,notes} from './work.mjs'
 const host='https://vivek-vala-portfolio.vercel.app'
 const git='https://github.com/VivekVRobo'
 const email='vivekvala562@gmail.com'
-const intro='I build robotic arms and write their control software. I also develop AI tools for manufacturing.'
+const intro='I built a robotic arm that follows my wrist. I also work on robot navigation and AI tools for manufacturing.'
 const pages=[]
 rmSync('dist',{recursive:true,force:true})
 cpSync('public','dist',{recursive:true})
@@ -20,7 +22,7 @@ const button=(label,url,dir='ne',style='solid')=>`<a class="${style}" href="${ur
 const brand=`<a class="brand" aria-label="Vivek Vala home" href="/"><img src="/v.svg" width="49" height="37" alt=""></a>`
 const repo=p=>git+'/'+(p.repo||p.id)
 const path=p=>'/projects/'+p.id
-const num=i=>String(i+1).padStart(2,'0')
+const liveArm=rig+'<script type="module" src="/rig.mjs"></script>'
 const link=(s,u)=>button(s,u,'ne','link')
 const nav=[['/projects','Projects'],['/about','About'],['/experience','Experience'],['/blog','Notes']]
 const mark=readFileSync('public/v.svg','utf8').trim()
@@ -69,7 +71,7 @@ function site(route,title,content,desc=intro) {
 ${indexable?`<link rel="canonical" href="${host+route}">`:'<meta name="robots" content="noindex">'}
 <meta property="og:title" content="${esc(pageTitle)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:url" content="${host+route}"><meta property="og:image" content="${host}/media/share.jpg">
 <link rel="preload" as="font" href="/geist.woff2" crossorigin>
-<link rel="stylesheet" href="/printshop.css"><script src="/interactions.js" defer></script>
+<link rel="stylesheet" href="/printshop.css"><link rel="stylesheet" href="/portfolio.css"><script src="/interactions.js" defer></script>
 </head><body id="top" class="${home?'home':route.split('/')[1]}">
 <a href="#content" class="skip">Skip to content</a>
 <header><div class="wrap bar">${brand}
@@ -90,6 +92,7 @@ const covers=[
   '<img src="/media/universal-brain-council.webp" alt="Concept illustration of three printed paper forms converging around an orange core" width="1120" height="747">'
 ]
 const cover=i=>`<div class="cover c${i}">${covers[i]}</div>`
+const thumb=i=>`<div class="preview" aria-hidden="true">${art(work[i],i,covers)}</div>`
 const selected=work.slice(0,3).map((p,i)=>`<a class="feature" href="${path(p)}">${cover(i)}
 <div><h3>${p.name}</h3>${icon()}</div><p>${p.summary}</p></a>`).join('')
 const experience=`<div class="jobs">
@@ -102,29 +105,42 @@ site('/','',`<section class="hero">
 <div class="wrap"><div class="identity">
 <h1>Vivek Vala<span aria-hidden="true">.</span></h1>
 <p>${intro}</p>
-<div class="pair">${button('View projects','#work','down')}
-<a class="link watch" href="${recording}" aria-haspopup="dialog" aria-controls="demo"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10 7.5v9l7-4.5Z" fill="currentColor"/></svg>Watch arm demo</a></div>
+<div class="pair">
+<a class="solid watch" href="${recording}" aria-haspopup="dialog" aria-controls="demo"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10 7.5v9l7-4.5Z" fill="currentColor"/></svg>Watch demo <span>0:22</span></a>${button('Projects','#work','down','link')}</div>
 </div></div>
 <img class="hand" src="/media/grip.webp" fetchpriority="high" width="1536" height="1024" alt="Ink illustration of a mechanical hand holding an orange ball">
 </section>${demo}
 <div class="wrap">
 <section id="work">${section('Selected work','All 11 projects','/projects')}<div class="features">${selected}</div></section>
-<section class="split block career">${section('Experience','Résumé','/resume')}${experience}</section>
-<section class="block">${section('Project notes','All notes','/blog')}${notes.slice(0,2).map(noteRow).join('')}</section>
+<section class="workbench"><div class="benchText">
+<h2>Can the arm reach it?</h2>
+<p>Drag the orange point or adjust the sliders. The shoulder and elbow turn together to put the tip where you want it.</p>
+<p>At full reach, the two links form a straight line. That’s the curved boundary you see here.</p>
+${button('Explore the arm solver',path(work[3]),'right','link')}
+</div>${liveArm}</section>
+<div class="moreHome"><section class="block career">${section('Experience','Résumé','/resume')}${experience}</section>
+<section class="block">${section('Project notes','All notes','/blog')}${notes.slice(0,2).map(noteRow).join('')}</section></div>
 </div>`)
 
-const projectRow=(p,i)=>`<a class="row project" data-group="${p.group}" data-search="${esc([p.name,p.id,p.tools,p.lead,p.summary].join(' ').toLowerCase())}" href="${path(p)}"><small>${num(i)}</small><div><h3>${p.name}</h3><p>${p.summary}</p></div><span>${p.group}</span>${icon()}</a>`
-site('/projects','Projects',`<div class="wrap">${banner('Projects')}
-<div class="filters"><label>Search projects<input type="search" placeholder="Name or tool" id="query"></label>
-<label>Discipline<select id="group"><option value="">All disciplines</option>${[...new Set(work.map(p=>p.group))].map(g=>`<option>${g}</option>`).join('')}</select></label>
-<output id="count" aria-live="polite">11 projects</output></div>
+const projectRow=(p,i)=>`<a class="project" data-group="${p.group}" data-search="${esc([p.name,p.group,p.id,p.tools,p.lead,p.summary].join(' ').toLowerCase())}" href="${path(p)}">
+${thumb(i)}<div class="projectCopy"><h2>${p.name}</h2><p>${p.summary}</p><small>${p.tools}</small></div>${icon('right')}</a>`
+site('/projects','Projects',`<div class="wrap catalog">
+<div class="directory"><h1>Projects</h1>
+<div class="tools"><label class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input type="search" placeholder="Search by name or tool" aria-label="Search projects" id="query"></label>
+<button type="button" id="layout" aria-label="List view" aria-pressed="false" title="Switch layout" hidden><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 5h18M3 12h18M3 19h18"/></svg></button></div></div>
+<div class="choices"><div role="group" aria-label="Filter by discipline">${['',...new Set(work.map(p=>p.group))].map(g=>`<button data-filter="${g}" type="button" aria-pressed="${!g}">${g||'All'}</button>`).join('')}</div><output id="count" aria-live="polite">${work.length} projects</output></div>
 <div id="results">${work.map(projectRow).join('')}</div>
 <div id="empty" hidden><p>No matching projects.</p><button class="solid" id="clear">Clear filters</button></div></div>`,'Eleven projects in robotics, electronics, computer vision, AI and software. Search by name, discipline or tool.')
 
 const armMedia=`<figure><video controls playsinline preload="metadata" poster="/media/upright-poster.jpg" aria-label="Glove and robotic arm moving together on a desk" src="${recording}"></video>
-<figcaption>As I tilt my gloved hand, the arm on the board moves. <a href="https://vivek-vala-portfolio.vercel.app/media/original.mp4">Original recording</a></figcaption></figure>`
+<figcaption>As I tilt my gloved hand, the arm on the board moves. <a href="${recording}">Open video</a></figcaption></figure>`
 const bench=`<div class="photos"><figure><img loading="lazy" src="/media/physical-hardware.jpg" width="1440" height="1920" alt="Small articulated arm with linkages, servos and a fork"><figcaption>The arm and linkages</figcaption></figure><figure><img loading="lazy" src="/media/electronics-overview.jpg" width="768" height="1024" alt="Transmitter wiring and microcontroller"><figcaption>Wearable controller electronics</figcaption></figure></div>`
-const slamMedia=`<figure><a href="/media/archived-trajectory.svg"><img width="1000" height="500" src="/media/archived-trajectory.svg" alt="Aligned SLAM estimate and reference trajectory from a single Gazebo run"></a><figcaption>September 2026 · ${link('Read the run report',repo(work[1])+'/blob/main/evidence/reports/gazebo-2026-09-17-ec9ceb2e.md')}</figcaption></figure>`
+// These are the two plotted paths from the original run, in original plot coordinates.
+const tracks=readFileSync('public/media/archived-trajectory.svg','utf8').match(/<path d="M[0-9][^>]*\/>/g)
+if(tracks?.length!==2) throw Error('Expected a pair of trajectory paths')
+const chart=`<svg role="img" aria-label="Two nearly overlapping paths from a Gazebo run" class="trajectory" viewBox="44 60 412 362">${tracks.join('')}<circle cx="123" cy="364" r="6" fill="#175967"/></svg>`
+const slamMedia=`<figure><div class="runChart">${chart}<div><strong>2.33 cm</strong><p>RMS position error</p><p>444 samples in 47.4 seconds</p><div class="key">Gazebo reference</div><div class="key estimate">SLAM estimate</div></div></div>
+<figcaption>17 September 2026 · <a href="/media/archived-trajectory.svg">Full plot</a> · ${link('Run report',repo(work[1])+'/blob/main/evidence/reports/gazebo-2026-09-17-ec9ceb2e.md')}</figcaption></figure>`
 const example=sort=>`<figure>
 <div class="example"><label for="example">${sort?'Move the part across the trigger zone':'Slide the line under the sensors'}</label>
 <div class="track" aria-hidden="true">${sort?'<div class="zone"></div><div id="part"></div>':'<div id="stripe"></div>'+repeat(5,i=>'<div class="detector" style="left:'+(20+i*15)+'%"></div>')}</div>
@@ -135,6 +151,7 @@ const mediaByProject={
   'gesture-controlled-robotic-arm':armMedia,
   'slam-robot-ros2':slamMedia,
   'universal-brain':`<figure><img loading="lazy" src="/media/universal-brain-approval.webp" width="1120" height="747" alt="Engraved hand placing an orange approval slip among printed records"><figcaption>Concept illustration of human approval in the tool execution workflow.</figcaption></figure>`,
+  '3dof-robotic-arm':`<figure>${liveArm}<figcaption>Move the target to try the solver in side view. Both links are 100 mm long. The base is 30 mm high and yaw stays at zero. This model shows geometric reach only.</figcaption></figure>`,
   'cv-object-sorter':example(true),
   'line-following-robot':example(false)
 }
@@ -142,17 +159,22 @@ for (const [i,p] of work.entries()){
   const related=notes.find(n=>n.links.includes(i))
   const next=work[(i+1)%work.length]
   site(path(p),p.name,`<div class="wrap">
-  <div class="split article"><aside>${button('Projects','/projects','back','link')}<small>${num(i)} / 11 &nbsp; ${p.group}</small><p>${p.tools}</p>${link('Source on GitHub',repo(p))}</aside>
-  <article class="prose"><h1>${p.name}</h1><p class="lead">${p.lead}</p>
-  ${mediaByProject[p.id] || ''}
+  <div class="caseHead">${button('All projects','/projects','back','link')}${link('Source on GitHub',repo(p))}</div>
+  <article class="caseBody"><div class="caseTitle"><h1>${p.name}</h1><p class="lead">${p.lead}</p></div>
+  <div class="caseLayout"><aside>${!mediaByProject[p.id]?thumb(i):''}<h2>Tools</h2><p>${p.tools}</p>
+  ${related?`<div class="related">${link(related.name,'/blog/'+related.id)}</div>`:''}</aside>
+  <div class="prose">${mediaByProject[p.id] || ''}
   <h2>${p.title}</h2><p>${p.story}</p><p>${p.focus}</p>${i===0?bench:''}
   <h2>Testing</h2><p>${p.result}</p>
-  ${related?`<div class="also"><small>Related note</small>${link(related.name,'/blog/'+related.id)}</div>`:''}</article></div>
-  <a class="row next" href="${path(next)}"><small>Next</small><h3>${next.name}</h3>${icon('right')}</a></div>`,p.lead)
+  </div></div></article>
+  <a class="row next" href="${path(next)}">${thumb((i+1)%work.length)}<div><small>Next project</small><h3>${next.name}</h3></div>${icon('right')}</a></div>`,p.lead)
 }
-site('/blog','Project notes',`<div class="wrap">${banner('Project notes')}${notes.map(noteRow).join('')}</div>`,'Notes on robot motion, machine vision, simulated trajectories and local AI assistants.')
-for(const n of notes){
-  site('/blog/'+n.id,n.name,`<div class="wrap split article"><aside>${button('All notes','/blog','back','link')}</aside><article class="prose"><h1>${n.name}</h1>${n.copy.map((s,i)=>`<p>${s}</p>${i===0&&n.id==='reading-a-slam-trajectory'?slamMedia:''}`).join('')}<div class="also"><small>Projects</small>${n.links.map(i=>link(work[i].name,path(work[i]))).join('')}</div></article></div>`,n.copy[0])
+site('/blog','Project notes',`<div class="wrap">${banner('Project notes')}<div class="reading">
+<a class="firstStory" href="/blog/${notes[0].id}"><div class="print">${chart}</div><h2>${notes[0].name} ${icon('right')}</h2><p>${notes[0].summary}</p></a>
+<div>${notes.slice(1).map(noteRow).join('')}</div></div></div>`,'Notes on robot motion, machine vision, simulated trajectories and local AI assistants.')
+const noteMedia=[slamMedia,mediaByProject['3dof-robotic-arm'],'',example(true),'']
+for(const [j,n] of notes.entries()){
+  site('/blog/'+n.id,n.name,`<div class="wrap story">${button('All notes','/blog','back','link')}<article class="prose"><h1>${n.name}</h1>${n.copy.map((s,i)=>`<p>${s}</p>${i===0?noteMedia[j]:''}`).join('')}<div class="also"><h2>Related work</h2>${n.links.map(i=>link(work[i].name,path(work[i]))).join('')}</div></article></div>`,n.copy[0])
 }
 
 const bio='I’m studying Robotics and Automation at Government Engineering College, Gandhinagar. Over the past three years, I’ve worked on personal projects and with two startups.'
@@ -164,24 +186,23 @@ const areas=[
   ['Software','Python, Flask, SQLite, C++ and socket programming',8]
 ]
 const education=`<div class="qualification"><h3>${school}</h3><p>${college}</p></div>`
-const profileNav=`<div class="also">${link('Experience','/experience')}${link('Skills','/skills')}${link('Résumé','/resume')}</div>`
-site('/about','About',`<div class="wrap split article"><aside>${profileNav}</aside>
-<article class="prose"><h1>Hi, I’m Vivek.</h1><p class="lead">${bio}</p><p>In the video below, I’m wearing the controller. When I tilt my wrist, a sensor on the glove picks up the movement and sends a command across the desk to the arm. One part of the design I had to account for was what the arm should do if the radio goes quiet.</p>
-${armMedia}<p>I’m interested in similar problems in software. If an AI assistant stops halfway through a task, how does it know what it’s already done? That question is behind <a href="/projects/universal-brain">Universal Brain</a>, where I keep a record of progress outside the language model.</p>
-${link('See the glove and arm electronics',path(work[0]))}</article></div>`,bio)
+site('/about','About',`<div class="wrap bio"><div><h1>Hi, I’m Vivek.</h1><p class="lead">${bio}</p><div class="pair">${link('Experience','/experience')}${link('Skills','/skills')}${link('Résumé','/resume')}</div></div>
+${armMedia}
+<div class="bioStory"><p>When I built the <a href="${path(work[0])}">glove controller</a>, I had a question. What should the arm do if the radio goes quiet halfway through a movement?</p>
+<p>I keep coming back to that question in software. If an AI assistant stops halfway through a task, how does it know what it’s already done? In <a href="/projects/universal-brain">Universal Brain</a>, I keep a record of progress outside the language model.</p></div></div>`,bio)
 site('/experience','Experience',`<div class="wrap">${banner('Experience',`<p class="lead">My three years of project work span robotics, AI and automation, including work with two startups.</p>`)}
 <section class="split"><h2>Startups</h2>${experience}</section>
 <section class="split block"><h2>Education</h2><div>${education}<div class="pair">${link('Skills','/skills')}${link('Résumé','/resume')}</div></div></section></div>`,'My work with MicroFactory and TextSidekick, and my studies in Gandhinagar.')
-site('/skills','Skills',`<div class="wrap">${banner('Skills')}${areas.map(([name,text,i])=>`<section class="split skill"><h3>${name}</h3><div><p>${text}</p>${link(work[i].name,path(work[i]))}</div></section>`).join('')}</div>`,'Tools I use and projects that show how I use them.')
+site('/skills','Skills',`<div class="wrap">${banner('Skills')}${areas.map(([name,text,i])=>`<a class="skill" href="${path(work[i])}">${thumb(i)}<div><h2>${name}</h2><p>${text}</p></div><span>${work[i].name} ${icon("right")}</span></a>`).join('')}</div>`,'Tools I use and projects that show how I use them.')
 site('/resume','Résumé',`<div class="wrap sheet"><button id="print" class="solid">Print / Save PDF</button><h1>Vivek Vala</h1>
-<p>${email} · <a href="${git}">github.com/VivekVRobo</a></p>
+<p class="resumeContact"><a href="mailto:${email}">${email}</a> <a href="${git}">github.com/VivekVRobo</a></p>
 <h2>Experience</h2><p>Three years of project experience, including work with two startups.</p>${experience}
 <h2>Education</h2>${education}
 <h2>Selected projects</h2>${work.slice(0,3).map(p=>`<article><h3>${link(p.name,path(p))}</h3><p>${p.summary}</p></article>`).join('')}
-<h2>Skills</h2><p>${areas.map(a=>a[1]).join('. ')}.</p></div>`,'Vivek Vala’s education, startup experience, projects and skills.')
-site('/contact','Contact',`<div class="wrap split article"><div><h1>Contact</h1><p class="contactIntro">Have a question about a build or an opportunity in robotics or AI? Tell me what you’re working on and where I could help.</p><div class="also">${link(email,'mailto:'+email)}<button id="copy" class="link">Copy email</button>${link('GitHub',git)}${link('Résumé','/resume')}</div></div>
-<form id="mail"><label>Subject<input name="subject" required maxlength="140" autocomplete="off"></label><label>Message<textarea rows="6" name="message" required maxlength="1500"></textarea></label>
-<p>Your email app will open with a draft for you to review and send.</p>
+<h2>Skills</h2><dl>${areas.map(([area,skills])=>`<div><dt>${area}</dt><dd>${skills}</dd></div>`).join('')}</dl></div>`,'Vivek Vala’s education, startup experience, projects and skills.')
+site('/contact','Contact',`<div class="wrap split article"><div><h1>Contact</h1><p class="contactIntro">For project questions, collaborations or roles in robotics and AI, email me directly or start a draft here.</p><div class="direct">${link(email,'mailto:'+email)}<button id="copy" class="link" aria-live="polite">Copy email</button></div><div class="pair">${link('GitHub',git)}${link('Résumé','/resume')}</div></div>
+<form id="mail"><h2>Write an email</h2><label>Subject<input name="subject" required maxlength="140" autocomplete="off"></label><label>Message<textarea rows="6" name="message" required maxlength="1500"></textarea></label>
+<p>Review and send the draft in your email app.</p>
 <button class="solid">Open email app ${icon()}</button></form></div>`,'Email Vivek Vala or find project repositories on GitHub.')
 site('/studio','Draft editor',`<div class="wrap"><h1>Project drafts</h1><p>Drafts stay in this browser. Export a copy to keep your edits. This page cannot publish changes.</p>
 <form id="draft"><label>Project<select id="item">${work.map((p,i)=>`<option value="${i}">${p.name}</option>`).join('')}</select></label>

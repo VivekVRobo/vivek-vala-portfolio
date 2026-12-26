@@ -1,17 +1,18 @@
 export const simPath='/projects/pick-and-place'
 export const simSummary='Move three blocks from a conveyor onto a pallet. Change the load or the grip and see when a block slips.'
 export const simCard=`<a class="project" data-group="Robotics" data-search="pick and place pick-and-place ur10e industrial arm torque robotics physics 3d simulation conveyor three.js rapier javascript kinematics" href="${simPath}">
-<div class="preview" aria-hidden="true"><img src="/cell.svg" alt=""></div><div class="projectCopy"><h2>Pick and place</h2><p>Run a UR10e simulation and see how grip, payload and motor torque interact.</p><small>Three.js, Rapier, inverse kinematics</small></div><svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12H20M12 4L20 12L12 20" stroke="currentColor" stroke-width="1.8" fill="none"/></svg></a>`
+<div class="preview" aria-hidden="true"><img src="/cell.svg" alt=""></div><div class="projectCopy"><h2>Pick and place</h2><p>Adjust the grip and payload on a six-axis arm and watch the motor loads change.</p><small>Three.js, Rapier, inverse kinematics</small></div><svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12H20M12 4L20 12L12 20" stroke="currentColor" stroke-width="1.8" fill="none"/></svg></a>`
 const dial=(name,id,min,max,step,value,unit)=>`<label for="${id}">${name}<output id="${id}Value" for="${id}">${value} ${unit}</output></label><input type="range" id="${id}" min="${min}" max="${max}" step="${step}" value="${value}">`
 const metric=(title,id,value)=>`<div><dt${id==='speed'?' id="speedName"':id==='blockSpeed'?' id="blockName"':''}>${title}</dt><dd id="${id}">${value}</dd></div>`
 export function showcase(full,link){
  return `<section class="cell" aria-label="Interactive pick and place simulation">
- <div class="cellTitle">${full?'<h1>UR10e pick and place</h1>':'<h2>Pick and place</h2>'}
+ <div class="cellTitle">${full?'<h1>Industrial pick and place</h1>':'<h2>Pick and place</h2>'}
  ${full?link('Source on GitHub','https://github.com/VivekVRobo/vivek-vala-portfolio/blob/main/public/robot.mjs'):link('Full simulation',simPath)}</div>
  <div class="machine">
   <div class="stage">
     <canvas id="scene" tabindex="0" aria-label="Pick and place robot. Drag or use the arrow keys to orbit. Use plus and minus to zoom, Home to reset the view."></canvas>
     <div class="phase"><strong id="phase" role="status">Loading model…</strong><span id="clock">0.0 s</span></div>
+    <select id="inspect" aria-label="Follow a joint"><option value="all">Workcell</option><option value="shoulder">Shoulder</option><option value="elbow">Elbow</option><option value="wrist">Wrist</option><option value="jaws">Gripper</option></select>
     <div class="liveLoad" id="loadMeter">Shoulder torque</div><div class="camera"><button id="zoomOut" aria-label="Zoom out">−</button><button id="zoomIn" aria-label="Zoom in">+</button><button id="view">Reset view</button></div>
     <div id="loadError" hidden>Scene unavailable. <button id="retry">Try again</button></div>
   </div>
@@ -30,7 +31,7 @@ export function showcase(full,link){
  ${full?` <div class="scenarios">
    <div><label><input type="checkbox" id="post"> Add test post</label>
    <label><input type="checkbox" id="volumes"> Collision shapes</label>
-   <label><input type="checkbox" id="derate"> Limit drives to 35%</label></div>
+   <label><input type="checkbox" id="derate"> Limit drives to 30%</label></div>
    <span id="guardStatus">Clear path</span>
  </div>
  <details class="telemetry" open><summary>Drive loads</summary>
@@ -60,11 +61,11 @@ export function showcase(full,link){
  <p>Try 4 N. The grip can hold the cube still, but the extra force needed to accelerate it upwards can make it slip.</p></div>
  <div><h2>What stops the arm?</h2>
  <p>Add the test post and run the transfer. The solver checks the next pose against the workcell, the blocks and the arm itself 240 times per simulated second. A predicted overlap freezes the last clear pose.</p>
- <p>Alternatively, limit the drives to 35% to see when the planned motion requires more torque than the simulated drive can supply. Changing either test restarts the cycle.</p></div></div>
+ <p>Alternatively, limit the drives to 30% to see when the planned motion requires more torque than the simulated drive can supply. Changing either test restarts the cycle.</p></div></div>
  <details class="telemetry sources"><summary>Model assumptions and sources</summary>
- <p>I used the UR10e’s published geometry for the six-axis arm. The two main links measure 612.7 and 571.55 mm. Gravity is 9.81 m/s². The view uses Y up. The tool offset uses flange coordinates.</p>
+ <p>I designed a custom industrial housing on a 240 mm pedestal. The joint geometry, masses and inertias come from the UR10e. The two main links measure 612.7 and 571.55 mm. Gravity is 9.81 m/s². The view uses Y up. The tool offset uses flange coordinates.</p>
  <p>Newton–Euler inverse dynamics estimates the torque needed to follow each pose using link masses, centres of mass, inertia tensors, gravity and acceleration. The gripper mass acts at 52% of the tool offset. The gripped block acts at the tip during lift, transfer and placement. The shaft estimate applies the selected efficiency during motion and ideal gearing at rest. Rotor inertia, controller response, thermal effects, joint friction and impact loads are omitted.</p>
- <p>The arm uses simplified collision shapes. Connected housings share boundaries. Rapier handles jaw contact and falling blocks. The simulator pauses on a predicted collision or drive limit, without modelling braking distance. The custom parallel gripper uses a reference mass from the 2F-140. The jaw forces and pad friction are adjustable assumptions. This model has no connection to physical hardware.</p>
+ <p>At 240 Hz, the simulator checks oriented boxes around every moving assembly, including adjacent shoulder, elbow and wrist housings. A 1 mm clearance guard can stop the arm before the visible surfaces touch. Rapier handles jaw contact and falling blocks. The simulator pauses on a predicted collision or drive limit, without modelling braking distance. The custom parallel gripper uses a reference mass from the 2F-140. The jaw forces and pad friction are adjustable assumptions. This model has no connection to physical hardware.</p>
  <ul>
  <li><a href="https://www.universal-robots.com/developer/hardware-and-motion/robot-motion-dh-parameters/">Universal Robots · Link geometry and inertia</a></li>
  <li><a href="https://www.universal-robots.com/manuals/EN/HTML/SW10_9/Content/prod-usr-man/complianceUR10e/H_g5_sections/appendix_g5/tech_spec_sheet.htm">UR10e · Joint ranges and speed</a></li>

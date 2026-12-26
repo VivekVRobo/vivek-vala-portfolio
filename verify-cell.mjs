@@ -3,7 +3,11 @@ import R from '@dimforge/rapier3d-compat'
 import {Cell,DT,G,vec,RADIUS,X,Z,TABLE,HALF} from './public/cell.mjs'
 import {forward,inverse,links,local,dynamics,shaft,vec as v,add,length,sub,speeds,torqueMax} from './public/robot.mjs'
 import {pivot,example} from './public/calibrate.mjs'
-import {detect,shells} from './public/clearance.mjs'
+import * as T from 'three'
+import {RoundedBoxGeometry} from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
+import {makeCastings} from './public/castings.mjs'
+import {nominal,mul} from './public/robot.mjs'
+import {detect,shells,pairGap,checkPairs} from './public/clearance.mjs'
 await R.init()
 const near=(a,b,tol=1e-7)=>assert(Math.abs(a-b)<tol,a+' differs from '+b)
 function simulate(params,alter=()=>{}){
@@ -16,7 +20,7 @@ function simulate(params,alter=()=>{}){
       c.step()
       phases.add(c.phase)
       const {frames,tcp}=c.arm
-      near(Math.hypot(tcp.x,tcp.z),RADIUS)
+      if(c.elapsed*DT>=4.8)near(Math.hypot(tcp.x,tcp.z),RADIUS)
       near(frames[6].z.y,-1)
       near(frames[6].x.x,1)
       near(length(sub(frames[3].p,frames[2].p)),.57155)
@@ -33,7 +37,16 @@ function simulate(params,alter=()=>{}){
     return {peak:c.peak,issue:c.issue,grips,phases,placed:c.placed,phase:c.phase,time:c.elapsed*DT,final:c.blocks.map(b=>b.translation())}
   }finally{c.dispose()}
 }
-const normal=simulate({})
+let minGap=Infinity, samples=0
+const normal=simulate({},c=>{
+  const boxes=shells(c.arm,c.pads.map(j=>j.translation()))
+  for(const [i,a] of boxes.entries())for(let j=0;j<i;j++){
+    if(a.id!==boxes[j].id)minGap=Math.min(minGap,pairGap(a,boxes[j]))
+  }
+  samples++
+})
+assert(minGap>.001)
+console.log('Minimum inter-body separation bound over '+samples+' samples was '+(minGap*1000).toFixed(3)+' mm.')
 assert.equal(normal.phase,'Stack complete')
 assert.equal(normal.placed,3)
 assert.equal(normal.grips,3)
@@ -83,19 +96,26 @@ columns.forEach((row,i)=>row.forEach((entry,j)=>{
 near(shaft(101,1,1),1);near(shaft(101,-1,.8),.8);near(shaft(-101,-1,.8),-1.25)
 assert.throws(()=>inverse(v(4,4,4)),/Unreachable/)
 const self=detect(R,forward([0,-1,2.8,0,0,0]),[],[])
-assert.deepEqual(self,['Forearm','Upper arm'])
+assert.deepEqual(self,['Forearm','Shoulder'])
 const testPose=inverse(v(X,.55,Z))
 const jaws=[-.071,.071].map(x=>add(testPose.tcp,v(x)))
 assert.equal(detect(R,testPose,jaws,[]),null)
 for(const s of shells(testPose,jaws)){
-  const pos=s.pos||v(...['x','y','z'].map(k=>(s.a[k]+s.b[k])/2))
+  const pos=s.pos
   const result=detect(R,testPose,jaws,[{name:'Probe',pos,half:[.002,.002,.002]}])
   assert.equal(result?.[1],'Probe',s.name)
+}
+// Force interference across adjacent bearings. A neighbour exclusion would miss it.
+const atRest=shells(testPose,jaws)
+for(const [first,second,distance] of [[1,2,-.03],[2,3,.03],[3,4,-.03]]){
+  const a=atRest[first], b=atRest[second]
+  const moved={...b,pos:add(b.pos,mul(a.basis.z,distance))}
+  assert.deepEqual(checkPairs([a,moved]),[b.name,a.name])
 }
 const collision=simulate({obstacle:true})
 assert.equal(collision.phase,'Collision stop')
 assert.equal(collision.issue,'Forearm × Test post')
-assert.equal(simulate({budget:35}).phase,'Drive limit')
+assert.equal(simulate({budget:30}).phase,'Drive limit')
 const fit=pivot(example())
 assert(fit.valid&&fit.rms<.1&&fit.check<.2)
 fit.t.forEach((v,i)=>near(v,[6,-4,178][i],.15))
@@ -106,3 +126,34 @@ const heavier=simulate({tool:fit.tool,mass:1.6,force:25})
 assert.equal(heavier.placed,3)
 assert(heavier.peak[1]>normal.peak[1])
 console.log('Verified drive ceiling, gravity gradient, inertia symmetry, all shells, self-contact, obstruction and held-out tool fit.')
+
+// Every render triangle must fit a single convex envelope of its own body.
+// Also check the transforms that carry them through the scene.
+for(const tool of [nominal,fit.tool,v(.02,0,.215),v(0,-.02,.16)]){
+  const model=makeCastings(T,RoundedBoxGeometry,new T.Scene(),tool)
+  const arm=inverse(v(X,.55,Z),tool)
+  model.update(arm,jaws)
+  const parts=shells(arm,jaws)
+  for(const [i,body] of model.bodies.entries()){
+    const basis=parts.find(a=>a.id===i).basis
+    for(const k of ['x','y','z']){
+      const unit=new T.Vector3()
+      unit[k]=1
+      near(length(sub(unit.applyQuaternion(body.quaternion),basis[k])),0)
+    }
+    for(const mesh of body.children){
+      const xyz=mesh.geometry.attributes.position.array
+      for(let j=0;j<xyz.length;j+=9){
+        const inside=model.layouts[i].some(box=>{
+          for(let n=0;n<9;n++){
+            if(xyz[j+n]<box[n%3]-.001||xyz[j+n]>box[n%3+3]+.001)return false
+          }
+          return true
+        })
+        assert(inside,body.name+' triangle outside collision shell')
+      }
+    }
+  }
+  model.dispose()
+}
+console.log('Verified adjacent bearing guards and all rendered triangles at four tool offsets.')

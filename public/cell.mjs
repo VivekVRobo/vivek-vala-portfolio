@@ -1,4 +1,4 @@
-import {vec,length,G,nominal,inverse,dynamics,torqueMax,speeds,names} from './robot.mjs'
+import {vec,length,G,nominal,inverse,forward,dynamics,torqueMax,speeds,names} from './robot.mjs'
 import {guard,post} from './clearance.mjs'
 export {vec,length,G}
 export const DT=1/240, TABLE=.22, HALF=.04, X=.805, Z=.32
@@ -11,6 +11,15 @@ const stages=[
   ['Place',.9],['Release',.35],['Retract',.8],['Return',4.0]
 ].map(([name,t])=>[name,Math.round(t/DT)])
 export function plan(stage,u,level,tool=nominal){
+  // Leave the folded park pose before the first pick. Turn with the arm
+  // tucked in, then extend towards the carrier. Both transitions stop at rest.
+  if(stage===0&&level===0){
+    const park=inverse(vec(-.328,.92,-.124),tool).angles
+    const ready=inverse(vec(X,high,Z),tool).angles
+    const turn=smooth(clamp(u*4.8/3,0,1))
+    const reach=smooth(clamp((u*4.8-3)/1.8,0,1))
+    return forward(park.map((a,i)=>a+(ready[i]-a)*([0,5].includes(i)?turn:reach)),tool)
+  }
   const f=smooth(u),v=-YAW
   const drop=low+level*2*HALF+.004
   const yaw=stage<4?YAW:stage===4?YAW-2*YAW*f:stage===8?v+2*YAW*f:v
@@ -42,10 +51,10 @@ export class Cell {
     this.world.integrationParameters.contact_natural_frequency=500
     this.box(R.RigidBodyDesc.fixed(),vec(0,-.04,0),[3,.04,3])
     this.box(R.RigidBodyDesc.fixed(),vec(-X,TABLE/2,Z),[.19,TABLE/2,.19])
-    this.box(R.RigidBodyDesc.fixed(),vec(0,.015,0),[.14,.015,.14])
+    this.world.createCollider(R.ColliderDesc.cylinder(.119,.226).setTranslation(0,.119,0))
     if(obstacle)this.box(R.RigidBodyDesc.fixed(),post.pos,post.half)
     this.belt=this.box(R.RigidBodyDesc.kinematicPositionBased(),vec(X,TABLE-.009,0),[.14,.009,.14])
-    this.box(R.RigidBodyDesc.fixed(),vec(X,.101,.16),[.155,.101,.35])
+    this.box(R.RigidBodyDesc.fixed(),vec(X,.101,.16),[.17,.101,.68])
     this.arm=plan(0,0,0,tool)
     this.qd=Array(6).fill(0)
     this.tau=dynamics(this.arm,this.qd,this.qd,0,toolMass)
@@ -97,8 +106,8 @@ export class Cell {
   step(){
     if(this.done)return
     const k=this.stage
-    const duration=stages[k][1],u=++this.tick/duration
-    const beltZ=k===0?Z*smooth(u):k<4?Z:k===4?Z*(1-smooth(u)):0
+    const duration=k===0&&this.level===0?Math.round(4.8/DT):stages[k][1],u=++this.tick/duration
+    const beltZ=k===0?Z*smooth(Math.min(1,this.tick/stages[0][1])):k<4?Z:k===4?Z*(1-smooth(u)):0
     const before=this.arm.tcp
     if(!this.fault){
       const next=plan(k,u,this.level,this.tool)

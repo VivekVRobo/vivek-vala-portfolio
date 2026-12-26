@@ -8,6 +8,7 @@ export const mul=(a,s)=>vec(a.x*s,a.y*s,a.z*s)
 export const dot=(a,b)=>a.x*b.x+a.y*b.y+a.z*b.z
 export const length=a=>Math.sqrt(dot(a,a))
 export const cross=(a,b)=>vec(a.y*b.z-a.z*b.y,a.z*b.x-a.x*b.z,a.x*b.y-a.y*b.x)
+export const RISER=.24
 const pi=Math.PI,zero=vec(),up=vec(0,1,0)
 export const nominal=vec(0,0,.16)
 export const torqueMax=[330,330,150,54,54,54]
@@ -25,7 +26,7 @@ export const links=[
 ]
 export const local=(f,[x,y,z])=>add(add(mul(f.x,x),mul(f.y,y)),mul(f.z,z))
 export function forward(angles,tool=nominal){
-  let f={x:vec(0,0,1),y:vec(1,0,0),z:up,p:zero}
+  let f={x:vec(0,0,1),y:vec(1,0,0),z:up,p:vec(0,RISER,0)}
   const frames=[f]
   for(let i=0;i<6;i++){
     const [a,d,t]=links[i],s=Math.sin(angles[i]),c=Math.cos(angles[i])
@@ -37,15 +38,15 @@ export function forward(angles,tool=nominal){
   // Shell offsets along the parallel bearing axes approximate the joint housings.
   const axis=frames[1].z
   const offset=(i,d)=>add(frames[i].p,mul(axis,d))
-  const points=[zero,frames[1].p,offset(1,.158),offset(2,.158),offset(2,.068),
-    offset(3,.068),frames[4].p,frames[5].p,f.p]
+  const points=[frames[0].p,frames[1].p,offset(1,.17),offset(2,.17),offset(2,.01),
+    offset(3,.01),frames[4].p,frames[5].p,f.p]
   return {frames,points,angles,tcp,tool}
 }
 // Downward tool, fixed jaw orientation. Select one continuous elbow-up branch.
 export function inverse(target,tool=nominal){
   const x=target.x-tool.x,z=target.z-tool.y
   const r=Math.sqrt(x*x+z*z-SIDE*SIDE)-OFFSET
-  const h=target.y+tool.z+WRIST-BASE
+  const h=target.y+tool.z+WRIST-BASE-RISER
   const c=(r*r+h*h-UPPER*UPPER-FORE*FORE)/(2*UPPER*FORE)
   if(!Number.isFinite(c)||Math.abs(c)>1)throw RangeError('Unreachable tool centre')
   const a=Math.atan2(x,z)+Math.atan2(SIDE,r+OFFSET)

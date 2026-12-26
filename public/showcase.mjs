@@ -9,19 +9,20 @@ const say=(id,text)=>{
   if(node&&node.textContent!==text)node.textContent=text
 }
 const settings=()=>({mass:Number(el('mass').value)/1000,force:Number(el('force').value),mu:Number(el('mu')?.value??.55),
-  obstacle:!!el('post')?.checked,budget:el('derate')?.checked?35:100,toolMass:Number(el('toolMass')?.value??1025)/1000,tool})
+  obstacle:!!el('post')?.checked,budget:el('derate')?.checked?30:100,toolMass:Number(el('toolMass')?.value??1025)/1000,tool})
 async function load(){
   const [{default:R},{createView}]=await Promise.all([import('./vendor/rapier.mjs'),import('./cell-view.mjs')])
   await R.init()
   let render
   try{render=createView(canvas)}catch(e){console.warn('3D scene unavailable',e)}
   if(!render){
+    el('inspect').hidden=true
     if(el('volumes'))el('volumes').parentElement.hidden=true
     const {projection}=await import('./projection.mjs')
     render=projection(canvas)
   }
-  let cell,running=false,frame=0,prev=0,debt=0,visible=true,az=-.25,alt=.36,zoom=1,drag
-  const draw=()=>render(cell,az,alt,zoom)
+  let cell,running=false,frame=0,prev=0,debt=0,visible=true,az=.47,alt=.32,zoom=1,drag
+  const draw=()=>render(cell,az,alt,zoom,el("inspect").value)
   function display(){
     say('phase',cell.elapsed||cell.fault?cell.phase:'Ready')
     say('loadMeter','Shoulder  '+cell.tau[1].toFixed(1)+' N·m')
@@ -62,7 +63,7 @@ async function load(){
       'The block slipped. Increase jaw force or reset for a lighter load.':
       cell.done?'Three stable placements. Reset to change the mass.':
       cell.obstacle?'Test post in the transfer path. Watch the forearm.':
-      cell.budget<100?'Drive test active. Torque is capped at 35% of component maxima.':
+      cell.budget<100?'Drive test active. Torque is capped at 30% of component maxima.':
       2*cell.mu*cell.force<cell.mass*G?'The grip cannot support this weight. Watch the lift.':
       cell.elapsed?'Adjust grip live. Reset to change the block mass.':'Try lifting '+Math.round(cell.mass*1000)+' g with just 2 N per jaw.'
     say('hint',hint)
@@ -129,7 +130,8 @@ async function load(){
     zoom=Math.max(.65,Math.min(2.5,zoom*scale))
     draw()
   }
-  const home=()=>{az=-.25;alt=.36;zoom=1;draw()}
+  const home=()=>{el('inspect').value='all';az=.47;alt=.32;zoom=1;draw()}
+  el('inspect').onchange=()=>{zoom=1;draw()}
   const keys={ArrowLeft:()=>orbit(-.18,0),ArrowRight:()=>orbit(.18,0),ArrowUp:()=>orbit(0,.12),
     ArrowDown:()=>orbit(0,-.12),'+':()=>orbit(0,0,1.18),'-':()=>orbit(0,0,1/1.18),Home:home}
   el('view').onclick=home

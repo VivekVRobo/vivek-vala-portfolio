@@ -21,9 +21,38 @@ const brand=`<a class="brand" aria-label="Vivek Vala home" href="/"><img src="/v
 const repo=p=>git+'/'+(p.repo||p.id)
 const path=p=>'/projects/'+p.id
 const num=i=>String(i+1).padStart(2,'0')
-const caption=s=>`<span class="caption">${s}</span>`
 const link=(s,u)=>button(s,u,'ne','link')
 const nav=[['/projects','Projects'],['/about','About'],['/experience','Experience'],['/blog','Notes']]
+const mark=readFileSync('public/v.svg','utf8').trim()
+  .replace('<svg ', '<svg aria-hidden="true" ').replace('#141713','currentColor')
+const footer=`<footer><div class="wrap">
+  <div class="footerMain">
+    <div class="signature">
+      <a href="/" aria-label="Vivek Vala home">${mark}Vivek Vala</a>
+      <div class="address">
+        <a href="mailto:${email}">${email}</a>
+        <button type="button" id="copyAddress" aria-label="Copy email address" title="Copy email address" hidden>
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 5V4a1 1 0 0 0-1-1H5a2 2 0 0 0-2 2v10a1 1 0 0 0 1 1h1"/></svg>
+        </button>
+        <span role="status" id="copyStatus"></span>
+      </div>
+    </div>
+    <nav aria-label="Footer">
+      <div><a href="/projects">Projects</a><a href="/blog">Project notes</a><a href="${git}">GitHub ${icon()}</a></div>
+      <div><a href="/about">About</a><a href="/experience">Experience</a><a href="/skills">Skills</a></div>
+      <div><a href="/resume">Résumé</a><a href="/contact">Contact</a></div>
+    </nav>
+  </div>
+  <div class="footerBase"><span>© ${new Date().getUTCFullYear()} Vivek Vala</span><a href="#top">Back to top ${icon('up')}</a></div>
+</div></footer>`
+const recording='/media/gesture-actuation-upright.mp4'
+const demo=`<dialog id="demo" aria-labelledby="demoTitle">
+  <div class="demoBar"><h2 id="demoTitle">Gesture-controlled arm</h2>
+    <form method="dialog"><button autofocus aria-label="Close video"><svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path d="m5 5 14 14M5 19 19 5"/></svg></button></form>
+  </div>
+  <video controls playsinline preload="none" aria-label="Glove and robotic arm moving together on a desk" src="${recording}"></video>
+  <div class="demoBar">${link('View project',path(work[0]))}</div>
+</dialog>`
 function site(route,title,content,desc=intro) {
   const home=route==='/'
   const indexable=!['/404','/studio'].includes(route)
@@ -36,24 +65,21 @@ function site(route,title,content,desc=intro) {
 <html lang="en-IN"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(pageTitle)}</title><meta name="description" content="${esc(desc)}">
-<meta name="theme-color" content="#f7f9f3"><link rel="icon" href="/v.svg">
+<meta name="theme-color" content="#faf9f6"><link rel="icon" href="/v.svg">
 ${indexable?`<link rel="canonical" href="${host+route}">`:'<meta name="robots" content="noindex">'}
 <meta property="og:title" content="${esc(pageTitle)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:url" content="${host+route}"><meta property="og:image" content="${host}/media/share.jpg">
 <link rel="preload" as="font" href="/geist.woff2" crossorigin>
 <link rel="stylesheet" href="/printshop.css"><script src="/interactions.js" defer></script>
-</head><body class="${home?'home':route.split('/')[1]}">
+</head><body id="top" class="${home?'home':route.split('/')[1]}">
 <a href="#content" class="skip">Skip to content</a>
 <header><div class="wrap bar">${brand}
-<nav id="menu" aria-label="Main">${links}<a class="mobile" href="/skills">Skills</a><a class="mobile" href="/resume">Résumé</a></nav>
-<div class="actions">${button('Get in touch','/contact','ne','talk')}<button class="mobile menu" aria-controls="menu" aria-expanded="false">Menu</button></div>
+<nav id="menu" aria-label="Main">${links}<a class="mobile" href="/skills">Skills</a><a class="mobile" href="/resume">Résumé</a><a class="mobile" href="${git}">GitHub ${icon()}</a></nav>
+<div class="actions">${link('GitHub',git)}${button('Get in touch','/contact','ne','talk')}<button class="mobile menu" aria-controls="menu" aria-expanded="false">Menu</button></div>
 </div></header>
 <main id="content">${content}</main>
-<footer><div class="wrap">
-${route==='/contact'?'':`<div class="signoff"><div><small>Contact</small><a href="mailto:${email}">${email} ${icon()}</a></div>${link('GitHub',git)}</div>`}
-<div class="end"><span>© Vivek Vala</span><nav aria-label="Footer">${links}<a href="/skills">Skills</a><a href="/resume">Résumé</a><a href="/contact">Contact</a></nav><a href="#top">Back to top ${icon('up')}</a></div>
-</div></footer></body></html>`)
+${footer}</body></html>`)
 }
-const banner=(title,pre='',extra='')=>`<div class="mast">${pre}<h1>${title}</h1>${extra}</div>`
+const banner=(title,extra='')=>`<div class="mast"><h1>${title}</h1>${extra}</div>`
 const section=(title,label,url)=>`<div class="sectionTitle"><h2>${title}</h2>${link(label,url)}</div>`
 
 // Editorial covers. Measured trajectories and prototype footage remain in the case studies.
@@ -74,13 +100,13 @@ const college='Government Engineering College, Gandhinagar'
 const noteRow=(n,i)=>`<a class="row note" href="/blog/${n.id}"><small>${num(i)}</small><div><h3>${n.name}</h3><p>${n.summary}</p></div>${icon()}</a>`
 site('/','',`<section class="hero">
 <div class="wrap"><div class="identity">
-${caption('Robotics &amp; Automation')}
 <h1>Vivek Vala<span>.</span></h1>
 <p>${intro}</p>
-<div class="pair">${button('View projects','#work','down')}${link('GitHub',git)}</div>
+<div class="pair">${button('View projects','#work','down')}
+<a class="link watch" href="${recording}" aria-haspopup="dialog" aria-controls="demo"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10 7.5v9l7-4.5Z" fill="currentColor"/></svg>Watch arm demo</a></div>
 </div></div>
 <img class="hand" src="/media/grip.webp" fetchpriority="high" width="1536" height="1024" alt="Ink illustration of a mechanical hand holding an orange ball">
-</section>
+</section>${demo}
 <div class="wrap">
 <section id="work">${section('Selected work','All 11 projects','/projects')}<div class="features">${selected}</div></section>
 <section class="split block"><div><h2>Experience</h2>${link('View résumé','/resume')}</div>${experience}</section>
@@ -95,7 +121,7 @@ site('/projects','Projects',`<div class="wrap">${banner('Projects')}
 <div id="results">${work.map(projectRow).join('')}</div>
 <div id="empty" hidden><p>No matching projects.</p><button class="solid" id="clear">Clear filters</button></div></div>`,'Eleven projects in robotics, electronics, computer vision, AI and software. Search by name, discipline or tool.')
 
-const armMedia=`<figure><video controls playsinline preload="metadata" poster="/media/upright-poster.jpg" aria-label="Glove and robotic arm moving together on a desk" src="/media/gesture-actuation-upright.mp4"></video>
+const armMedia=`<figure><video controls playsinline preload="metadata" poster="/media/upright-poster.jpg" aria-label="Glove and robotic arm moving together on a desk" src="${recording}"></video>
 <figcaption>As I tilt my gloved hand, the arm on the board moves. <a href="https://vivek-vala-portfolio.vercel.app/media/original.mp4">Original recording</a></figcaption></figure>`
 const bench=`<div class="photos"><figure><img loading="lazy" src="/media/physical-hardware.jpg" width="1440" height="1920" alt="Small articulated arm with linkages, servos and a fork"><figcaption>The arm and linkages</figcaption></figure><figure><img loading="lazy" src="/media/electronics-overview.jpg" width="768" height="1024" alt="Transmitter wiring and microcontroller"><figcaption>Wearable controller electronics</figcaption></figure></div>`
 const slamMedia=`<figure><a href="/media/archived-trajectory.svg"><img width="1000" height="500" src="/media/archived-trajectory.svg" alt="Aligned SLAM estimate and reference trajectory from a single Gazebo run"></a><figcaption>September 2026 · ${link('Read the run report',repo(work[1])+'/blob/main/evidence/reports/gazebo-2026-09-17-ec9ceb2e.md')}</figcaption></figure>`
@@ -139,13 +165,13 @@ const areas=[
 ]
 const education=`<div class="qualification"><h3>${school}</h3><p>${college}</p></div>`
 const profileNav=`<div class="also">${link('Experience','/experience')}${link('Skills','/skills')}${link('Résumé','/resume')}</div>`
-site('/about','About',`<div class="wrap split article"><aside>${caption('About me')}${profileNav}</aside>
+site('/about','About',`<div class="wrap split article"><aside>${profileNav}</aside>
 <article class="prose"><h1>Hi, I’m Vivek.</h1><p class="lead">${bio}</p><p>In the video below, I’m wearing the controller. When I tilt my wrist, a sensor on the glove picks up the movement and sends a command across the desk to the arm. One part of the design I had to account for was what the arm should do if the radio goes quiet.</p>
 ${armMedia}<p>I’m interested in similar problems in software. If an AI assistant stops halfway through a task, how does it know what it’s already done? That question is behind <a href="/projects/universal-brain">Universal Brain</a>, where I keep a record of progress outside the language model.</p>
 ${link('See the glove and arm electronics',path(work[0]))}</article></div>`,bio)
-site('/experience','Experience',`<div class="wrap">${banner('Experience','',`<p class="lead">My three years of project work span robotics, AI and automation, including work with two startups.</p>`)}
-<section class="split"><div>${caption('Startups')}</div>${experience}</section>
-<section class="split block"><div>${caption('Education')}</div><div>${education}<div class="pair">${link('Skills','/skills')}${link('Résumé','/resume')}</div></div></section></div>`,'My work with MicroFactory and TextSidekick, and my studies in Gandhinagar.')
+site('/experience','Experience',`<div class="wrap">${banner('Experience',`<p class="lead">My three years of project work span robotics, AI and automation, including work with two startups.</p>`)}
+<section class="split"><h2>Startups</h2>${experience}</section>
+<section class="split block"><h2>Education</h2><div>${education}<div class="pair">${link('Skills','/skills')}${link('Résumé','/resume')}</div></div></section></div>`,'My work with MicroFactory and TextSidekick, and my studies in Gandhinagar.')
 site('/skills','Skills',`<div class="wrap">${banner('Skills')}${areas.map(([name,text,i])=>`<section class="split skill"><h3>${name}</h3><div><p>${text}</p>${link(work[i].name,path(work[i]))}</div></section>`).join('')}</div>`,'Tools I use and projects that show how I use them.')
 site('/resume','Résumé',`<div class="wrap sheet"><button id="print" class="solid">Print / Save PDF</button><h1>Vivek Vala</h1>
 <p>${email} · <a href="${git}">github.com/VivekVRobo</a></p>
@@ -161,7 +187,7 @@ site('/studio','Draft editor',`<div class="wrap"><h1>Project drafts</h1><p>Draft
 <form id="draft"><label>Project<select id="item">${work.map((p,i)=>`<option value="${i}">${p.name}</option>`).join('')}</select></label>
 ${['name','lead','title','story','focus','result'].map((k,i)=>`<label>${['Project name','Introduction','Section heading','Approach','Detail','Testing'][i]}<textarea rows="${i<3?2:4}" name="${k}" required></textarea></label>`).join('')}
 <div class="pair"><button class="solid">Save draft</button><button type="button" class="link" id="export">Export JSON</button><label>Import JSON<input type="file" accept=".json" id="import"></label></div><output id="saved"></output></form></div><script type="application/json" id="records">${JSON.stringify(work).replaceAll('<','\\u003c')}</script>`)
-site('/404','Page not found',`<div class="wrap">${banner('Page not found',caption('404'))}${button('Back home','/','back')}</div>`)
+site('/404','Page not found',`<div class="wrap">${banner('Page not found')}${button('Back home','/','back')}</div>`)
 writeFileSync('dist/robots.txt',`User-agent: *
 Allow: /
 Sitemap: ${host}/sitemap.xml

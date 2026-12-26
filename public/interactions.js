@@ -14,6 +14,38 @@ document.addEventListener('keydown',e=>{
   }
 })
 document.addEventListener('click',e=>{if(!e.target.closest('header'))setMenu(false)})
+const demo=find('#demo')
+if(demo && typeof demo.showModal==='function'){
+  const video=demo.querySelector('video')
+  find('.watch').addEventListener('click',event=>{
+    if(event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return
+    event.preventDefault()
+    demo.showModal()
+    // Native controls stay available if the browser requires a second tap.
+    video.play().catch(()=>{})
+  })
+  demo.addEventListener('click',event=>{
+    if(event.target===demo)demo.close()
+  })
+  demo.addEventListener('close',()=>video.pause())
+  window.addEventListener('pagehide',()=>{if(demo.open)demo.close()})
+}
+const copyAddress=find('#copyAddress')
+if(copyAddress && navigator.clipboard?.writeText){
+  const status=find('#copyStatus')
+  let clearStatus
+  copyAddress.hidden=false
+  copyAddress.onclick=async()=>{
+    clearTimeout(clearStatus)
+    try {
+      await navigator.clipboard.writeText(find('.address a').textContent)
+      status.textContent='Email copied'
+    } catch {
+      status.textContent='Select the email address to copy it.'
+    }
+    clearStatus=setTimeout(()=>{status.textContent=''},3000)
+  }
+}
 if(find('#query')){
   const query=find('#query'), group=find('#group')
   function filter(){

@@ -1,6 +1,6 @@
 // Accessible on machines with WebGL disabled. Project the same rigid-body
 // poses onto a canvas with a simplified arm and support geometry.
-import {X,Z,BASE,vec} from './cell.mjs'
+import {X,Z,vec} from './cell.mjs'
 export function projection(canvas){
  const ctx=canvas.getContext('2d')
  return (cell,az,alt,zoom)=>{
@@ -11,9 +11,9 @@ export function projection(canvas){
   ctx.setTransform(d,0,0,d,0,0)
   ctx.fillStyle='#e7e6df'
   ctx.fillRect(0,0,w,h)
-  const scale=zoom*Math.min(w/2.08,h/1.44)
+  const scale=zoom*Math.min(w/2.42,h/1.488)
   function project({x,y,z}){
-    z-=.17;y-=.452
+    z-=.22;y-=.446
     const u=x*Math.cos(az)-z*Math.sin(az),v=x*Math.sin(az)+z*Math.cos(az)
     return [w/2+scale*u,h/2+scale*(v*Math.sin(alt)-y*Math.cos(alt)),v*Math.cos(alt)+y*Math.sin(alt)]
   }
@@ -53,20 +53,20 @@ export function projection(canvas){
   flush()
   cuboid(cell.belt.translation(),.28,.018,.28,black)
   flush()
-  const {tcp,joint,wrist}=cell.arm,base=vec(0,BASE,0)
-  line(vec(0,.07,0),base,black,.18)
-  line(base,joint,orange,.145)
-  line(joint,wrist,orange,.108)
-  line(wrist,vec(tcp.x,tcp.y+.1,tcp.z),orange,.075)
-  for(const [p,r] of [[base,.19],[joint,.145],[wrist,.09]]){
-    for(const [m,f] of [[orange,1],[black,.79],[steel,.53],[black,.27]])line(p,p,m,r*f)
+  const {tcp,points}=cell.arm
+  if(cell.obstacle)cuboid(vec(0,.49,.53),.09,.98,.09,'#ffae10')
+  flush()
+  for(let i=0;i<8;i++)line(points[i],points[i+1],steel,[.173,.17,.11,.155,.094,.12,.11,.1][i])
+  line(points[8],vec(tcp.x,tcp.y+.1,tcp.z),black,.065)
+  for(const [i,r] of [[2,.17],[3,.155],[6,.116],[7,.105]]){
+    for(const [m,f] of [[black,1],['#75b3d6',.9],['#91c1da',.76]])line(points[i],points[i],m,r*f)
   }
   cuboid(vec(tcp.x,tcp.y+.09,tcp.z),.17,.04,.065,black)
   for(const b of cell.pads){
     const p=b.translation()
     cuboid(vec(p.x,p.y+.022,p.z),.016,.104,.062,black)
   }
-  cell.blocks.forEach((b,i)=>cuboid(b.translation(),.08,.08,.08,i===1?'#fffdf5':'#2275c7',b.rotation()))
+  cell.blocks.forEach((b,i)=>cuboid(b.translation(),.08,.08,.08,i===1?'#535862':'#ff580c',b.rotation()))
   flush()
  }
 }

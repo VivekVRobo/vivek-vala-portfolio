@@ -1,40 +1,31 @@
-// SI units. Y points up, Z toward the viewer. Dimensions converted from
-// vivekv-site/assets/js/sim-3d-arm.js (100 mm/unit). Not a vendor model.
-export const DT=1/240, G=9.81, TABLE=.22, HALF=.04, X=.54, Z=.32
-export const BASE=.4, UPPER=.45, FORE=.42, WRIST=.12, TOOL=.11
+import {vec,length,G,nominal,inverse,dynamics,torqueMax,speeds,names} from './robot.mjs'
+import {guard,post} from './clearance.mjs'
+export {vec,length,G}
+export const DT=1/240, TABLE=.22, HALF=.04, X=.805, Z=.32
 export const RADIUS=Math.hypot(X,Z), YAW=Math.atan2(X,Z)
-export const vec=(x=0,y=0,z=0)=>({x,y,z})
-export const length=v=>Math.hypot(v.x,v.y,v.z)
 const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n))
 const smooth=t=>t*t*t*(10+t*(-15+6*t))
 const high=.55, low=TABLE+HALF
-// Choose elbow-up, zero forearm roll. Wrist axes keep both pads vertical
-// and parallel to the X-normal faces of the block throughout the swing.
-export function pose(yaw,y){
-  const h=y+TOOL+WRIST-BASE
-  const c=(RADIUS**2+h*h-UPPER**2-FORE**2)/(2*UPPER*FORE)
-  if(Math.abs(c)>1)throw RangeError('Target outside reach')
-  const elbow=-Math.acos(c)
-  const shoulder=Math.atan2(h,RADIUS)-Math.atan2(FORE*Math.sin(elbow),UPPER+FORE*c)
-  const point=(r,y)=>vec(Math.sin(yaw)*r,y,Math.cos(yaw)*r)
-  return {tcp:point(RADIUS,y),joint:point(UPPER*Math.cos(shoulder),BASE+UPPER*Math.sin(shoulder)),
-    wrist:point(RADIUS,y+TOOL+WRIST),angles:[yaw,shoulder,elbow,0,-Math.PI/2-shoulder-elbow,-yaw]}
-}
 const stages=[
-  ['Feed',1.1],['Lower',.85],['Grip',.36],['Lift',.86],['Transfer',1.95],
-  ['Place',.9],['Release',.35],['Retract',.8],['Return',1.95]
+  ['Feed',1.1],['Lower',.85],['Grip',.36],['Lift',.86],['Transfer',4.0],
+  ['Place',.9],['Release',.35],['Retract',.8],['Return',4.0]
 ].map(([name,t])=>[name,Math.round(t/DT)])
-export function plan(stage,u,level){
+export function plan(stage,u,level,tool=nominal){
   const f=smooth(u),v=-YAW
   const drop=low+level*2*HALF+.004
   const yaw=stage<4?YAW:stage===4?YAW-2*YAW*f:stage===8?v+2*YAW*f:v
   const y=[high,high+(low-high)*f,low,low+(high-low)*f,high,high+(drop-high)*f,
     drop,drop+(high-drop)*f,high][stage]
-  return pose(yaw,y)
+  return inverse(vec(RADIUS*Math.sin(yaw),y,RADIUS*Math.cos(yaw)),tool)
 }
 export class Cell {
-  constructor(R,{mass=.4,force=12,mu=.55}={}){
+  constructor(R,{mass=.4,force=12,mu=.55,tool=nominal,obstacle=false,budget=100,toolMass=1.025}={}){
     this.R=R
+    this.x=X
+    this.tool=tool
+    this.toolMass=toolMass
+    this.obstacle=obstacle
+    this.budget=budget
     this.mass=mass
     this.force=force
     this.mu=mu
@@ -51,10 +42,14 @@ export class Cell {
     this.world.integrationParameters.contact_natural_frequency=500
     this.box(R.RigidBodyDesc.fixed(),vec(0,-.04,0),[3,.04,3])
     this.box(R.RigidBodyDesc.fixed(),vec(-X,TABLE/2,Z),[.19,TABLE/2,.19])
-    this.box(R.RigidBodyDesc.fixed(),vec(0,.15,0),[.13,.15,.13])
+    this.box(R.RigidBodyDesc.fixed(),vec(0,.015,0),[.14,.015,.14])
+    if(obstacle)this.box(R.RigidBodyDesc.fixed(),post.pos,post.half)
     this.belt=this.box(R.RigidBodyDesc.kinematicPositionBased(),vec(X,TABLE-.009,0),[.14,.009,.14])
     this.box(R.RigidBodyDesc.fixed(),vec(X,.101,.16),[.155,.101,.35])
-    this.arm=plan(0,0,0)
+    this.arm=plan(0,0,0,tool)
+    this.qd=Array(6).fill(0)
+    this.tau=dynamics(this.arm,this.qd,this.qd,0,toolMass)
+    this.peak=this.tau.map(Math.abs)
     const {x,y,z}=this.arm.tcp
     this.head=this.world.createRigidBody(R.RigidBodyDesc.kinematicPositionBased().setTranslation(x,y,z))
     this.pads=[-1,1].map(sign=>{
@@ -103,15 +98,41 @@ export class Cell {
     if(this.done)return
     const k=this.stage
     const duration=stages[k][1],u=++this.tick/duration
+    const beltZ=k===0?Z*smooth(u):k<4?Z:k===4?Z*(1-smooth(u)):0
     const before=this.arm.tcp
-    if(!this.fault)this.arm=plan(k,u,this.level)
+    if(!this.fault){
+      const next=plan(k,u,this.level,this.tool)
+      const after=plan(k,Math.min(1,u+1/duration),this.level,this.tool)
+      const q=next.angles
+      const v=q.map((_,i)=>(after.angles[i]-this.arm.angles[i])/(2*DT))
+      const acc=q.map((angle,i)=>(after.angles[i]-2*angle+this.arm.angles[i])/(DT*DT))
+      const held=this.contacts===2&&k>=3&&k<=5
+      const tau=dynamics(next,v,acc,held?this.mass:0,this.toolMass)
+      const axis=q.findIndex((angle,i)=>Math.abs(angle)>Math.PI*(i===2?160:360)/180||
+        Math.abs(v[i])>speeds[i]*Math.PI/180||Math.abs(tau[i])>torqueMax[i]*this.budget/100)
+      if(axis>=0){
+        const required=Math.abs(tau[axis]),limit=torqueMax[axis]*this.budget/100
+        this.issue=names[axis]+(required>limit?' needs '+required.toFixed(2)+' N·m, limit '+limit.toFixed(2)+' N·m.':' exceeds the joint range or speed limit.')
+        this.stop('Drive limit',true)
+        return
+      }
+      const collision=guard(this,next,beltZ)
+      if(collision){
+        this.issue=collision.join(' × ')
+        this.stop('Collision stop',true)
+        return
+      }
+      this.arm=next
+      this.qd=v
+      this.tau=tau
+      this.peak=tau.map((t,i)=>Math.max(Math.abs(t),this.peak[i]))
+    }
     const p=this.arm.tcp
     this.speed=Math.hypot(p.x-before.x,p.z-before.z,p.y-before.y)/DT
     this.elapsed++
     this.head.setNextKinematicTranslation(p)
     // An indexed conveyor moves the load by friction. Rewind the empty
     // carrier below the lifted part, without moving any payload directly.
-    const beltZ=k===0?Z*smooth(u):k<4?Z:k===4?Z*(1-smooth(u)):0
     if(!this.fault)this.belt.setNextKinematicTranslation(vec(X,TABLE-.009,beltZ))
     const close=k>=2&&k<6&&!this.fault
     // Centre the pair like a rack-and-pinion parallel gripper. Common
@@ -160,7 +181,12 @@ export class Cell {
       }
     }
   }
-  stop(reason){
+  stop(reason,freeze=false){
+    this.done=freeze
+    if(!freeze){
+      this.qd.fill(0)
+      this.tau=dynamics(this.arm,this.qd,this.qd,0,this.toolMass)
+    }
     this.fault=reason
     this.phase=reason
     this.settle=0

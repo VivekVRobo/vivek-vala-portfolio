@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict'
 import R from '@dimforge/rapier3d-compat'
-import {Cell,DT,G,vec,BASE,UPPER,FORE,WRIST,TOOL,X,Z,TABLE,HALF} from './public/cell.mjs'
+import {Cell,DT,G,vec,RADIUS,X,Z,TABLE,HALF} from './public/cell.mjs'
+import {forward,inverse,links,local,dynamics,shaft,vec as v,add,length,sub,speeds,torqueMax} from './public/robot.mjs'
+import {pivot,example} from './public/calibrate.mjs'
+import {detect,shells} from './public/clearance.mjs'
 await R.init()
 const near=(a,b,tol=1e-7)=>assert(Math.abs(a-b)<tol,a+' differs from '+b)
 function simulate(params,alter=()=>{}){
@@ -8,25 +11,26 @@ function simulate(params,alter=()=>{}){
   try{
     let grips=0
     const phases=new Set()
-    for(let i=0;i<30/DT&&!c.done;i++){
+    for(let i=0;i<40/DT&&!c.done;i++){
       alter(c)
       c.step()
       phases.add(c.phase)
-      const {angles:[a,b,e,roll,pitch,yaw],tcp}=c.arm
-      const r=UPPER*Math.cos(b)+FORE*Math.cos(b+e)
-      near(r*Math.sin(a),tcp.x)
-      near(r*Math.cos(a),tcp.z)
-      near(BASE+UPPER*Math.sin(b)+FORE*Math.sin(b+e)-WRIST-TOOL,tcp.y)
-      near(b+e+pitch,-Math.PI/2)
-      near(roll,0)
-      near(a+yaw,0)
+      const {frames,tcp}=c.arm
+      near(Math.hypot(tcp.x,tcp.z),RADIUS)
+      near(frames[6].z.y,-1)
+      near(frames[6].x.x,1)
+      near(length(sub(frames[3].p,frames[2].p)),.57155)
+      near(length(sub(frames[2].p,frames[1].p)),.6127)
+      assert(c.speed<1)
+      c.qd.forEach((w,i)=>assert(Math.abs(w)*180/Math.PI<=speeds[i]))
+      c.tau.forEach((t,i)=>assert(Math.abs(t)<=torqueMax[i]))
       if(c.phase==='Lift'&&c.tick===0){
         assert.equal(c.contacts,2)
         grips++
       }
     }
     assert(c.done,'Cycle timed out')
-    return {grips,phases,placed:c.placed,phase:c.phase,time:c.elapsed*DT,final:c.blocks.map(b=>b.translation())}
+    return {peak:c.peak,issue:c.issue,grips,phases,placed:c.placed,phase:c.phase,time:c.elapsed*DT,final:c.blocks.map(b=>b.translation())}
   }finally{c.dispose()}
 }
 const normal=simulate({})
@@ -42,7 +46,7 @@ for(const settings of [{force:2},{force:4},{force:4,mass:1.6},{mu:.15,force:8}])
   assert.equal(failed.phase,'Grip lost')
   assert.equal(failed.placed,0)
 }
-const drop=simulate({},c=>{if(c.phase==='Transfer'&&c.tick===230)c.stop('Released')})
+const drop=simulate({},c=>{if(c.phase==='Transfer'&&c.tick===460)c.stop('Released')})
 assert.equal(drop.phase,'Released')
 assert.equal(drop.placed,0)
 near(drop.final[0].y,HALF,.003)
@@ -54,3 +58,51 @@ near(ball.linvel().y,-G*.2,.002)
 near(ball.translation().y,1-.5*G*.2**2,.002)
 c.dispose()
 console.log('Verified three-block stack in '+normal.time.toFixed(2)+' s, contacts, IK, slip, manual drop and free fall.')
+// Independent static torque check from the gradient of gravitational potential.
+const q=[.72,-1.65,-.93,-1.21,.7,-.4], payload=1.3
+function potential(q){
+  const {frames,tcp}=forward(q)
+  const U=links.reduce((energy,[,,,m,r],i)=>{
+    const f=frames[i+1]
+    return energy+m*(f.p.y+local(f,r).y)
+  },0)
+  return G*(U+payload*tcp.y+1.025*(.48*frames[6].p.y+.52*tcp.y))
+}
+const staticLoad=dynamics(forward(q),undefined,undefined,payload)
+for(let i=0;i<6;i++){
+  const pose=delta=>q.map((n,j)=>i===j?n+delta:n)
+  near(staticLoad[i],(potential(pose(1e-5))-potential(pose(-1e-5)))/2e-5,1e-6)
+}
+// Inertia matrix must be symmetric, with positive diagonal.
+const arm=forward(q),gravity=dynamics(arm)
+const columns=q.map((_,i)=>dynamics(arm,undefined,q.map((_,j)=>+(i===j))).map((t,k)=>t-gravity[k]))
+columns.forEach((row,i)=>row.forEach((entry,j)=>{
+  near(entry,columns[j][i])
+  if(i===j)assert(entry>0)
+}))
+near(shaft(101,1,1),1);near(shaft(101,-1,.8),.8);near(shaft(-101,-1,.8),-1.25)
+assert.throws(()=>inverse(v(4,4,4)),/Unreachable/)
+const self=detect(R,forward([0,-1,2.8,0,0,0]),[],[])
+assert.deepEqual(self,['Forearm','Upper arm'])
+const testPose=inverse(v(X,.55,Z))
+const jaws=[-.071,.071].map(x=>add(testPose.tcp,v(x)))
+assert.equal(detect(R,testPose,jaws,[]),null)
+for(const s of shells(testPose,jaws)){
+  const pos=s.pos||v(...['x','y','z'].map(k=>(s.a[k]+s.b[k])/2))
+  const result=detect(R,testPose,jaws,[{name:'Probe',pos,half:[.002,.002,.002]}])
+  assert.equal(result?.[1],'Probe',s.name)
+}
+const collision=simulate({obstacle:true})
+assert.equal(collision.phase,'Collision stop')
+assert.equal(collision.issue,'Forearm × Test post')
+assert.equal(simulate({budget:35}).phase,'Drive limit')
+const fit=pivot(example())
+assert(fit.valid&&fit.rms<.1&&fit.check<.2)
+fit.t.forEach((v,i)=>near(v,[6,-4,178][i],.15))
+assert(!pivot(example().split('\n').map((row,i)=>i!==4?row:'0,0,0,1,1,0').join('\n')).valid)
+assert.throws(()=>pivot(Array(4).fill('1,1,1,0,0,0').join('\n')),/rotation diversity/)
+assert.throws(()=>pivot('invalid'),/rows/)
+const heavier=simulate({tool:fit.tool,mass:1.6,force:25})
+assert.equal(heavier.placed,3)
+assert(heavier.peak[1]>normal.peak[1])
+console.log('Verified drive ceiling, gravity gradient, inertia symmetry, all shells, self-contact, obstruction and held-out tool fit.')

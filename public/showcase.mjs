@@ -1,3 +1,6 @@
+import {setupCalibration} from './calibrate.mjs'
+import {torqueMax,shaft,nominal} from './robot.mjs'
+let tool=nominal
 import {Cell,DT,G,length} from './cell.mjs'
 const el=id=>document.getElementById(id)
 const canvas=el('scene')
@@ -5,20 +8,23 @@ const say=(id,text)=>{
   const node=el(id)
   if(node&&node.textContent!==text)node.textContent=text
 }
-const settings=()=>({mass:Number(el('mass').value)/1000,force:Number(el('force').value),mu:Number(el('mu')?.value??.55)})
+const settings=()=>({mass:Number(el('mass').value)/1000,force:Number(el('force').value),mu:Number(el('mu')?.value??.55),
+  obstacle:!!el('post')?.checked,budget:el('derate')?.checked?35:100,toolMass:Number(el('toolMass')?.value??1025)/1000,tool})
 async function load(){
   const [{default:R},{createView}]=await Promise.all([import('./vendor/rapier.mjs'),import('./cell-view.mjs')])
   await R.init()
   let render
   try{render=createView(canvas)}catch(e){console.warn('3D scene unavailable',e)}
   if(!render){
+    if(el('volumes'))el('volumes').parentElement.hidden=true
     const {projection}=await import('./projection.mjs')
     render=projection(canvas)
   }
   let cell,running=false,frame=0,prev=0,debt=0,visible=true,az=-.25,alt=.36,zoom=1,drag
   const draw=()=>render(cell,az,alt,zoom)
   function display(){
-    say('phase',cell.elapsed?cell.phase:'Ready')
+    say('phase',cell.elapsed||cell.fault?cell.phase:'Ready')
+    say('loadMeter','Shoulder  '+cell.tau[1].toFixed(1)+' N·m')
     say('clock',(cell.elapsed*DT).toFixed(1)+' s')
     say('speed',cell.speed.toFixed(2)+' m/s')
     say('stacked',cell.placed+' / 3')
@@ -35,12 +41,26 @@ async function load(){
       say('contacts',cell.contacts+' / 2')
       say('gap',Math.round((cell.pads[1].translation().x-cell.pads[0].translation().x-.016)*1000)+' mm')
       say('blockSpeed',length(cell.block.linvel()).toFixed(2)+' m/s')
-      cell.arm.angles.forEach((v,i)=>say('joint'+i,Math.round(v*180/Math.PI)+'°'))
+      const efficiency=Number(el('eff').value)/100
+      say('effValue',el('eff').value+' %')
+      say('toolMassValue',el('toolMass').value+' g')
+      say('guardStatus',cell.issue||'No collision detected')
+      el('guardStatus').classList.toggle('blocked',!!cell.issue)
+      el('toolMass').disabled=!!cell.elapsed
+      cell.arm.angles.forEach((v,i)=>{
+        say('joint'+i,Math.round(v*180/Math.PI)+'°')
+        say('tau'+i,cell.tau[i].toFixed(2))
+        say('shaft'+i,shaft(cell.tau[i],cell.qd[i],efficiency).toFixed(3))
+        say('peak'+i,cell.peak[i].toFixed(1))
+        el('bar'+i).style.width=Math.min(100,cell.peak[i]/torqueMax[i]*100)+'%'
+      })
     }
-    const hint=cell.fault?cell.fault==='Released'?'You opened the jaws. Reset to try again.':
+    const hint=cell.issue?cell.issue+' Switch off the test to retry.':cell.fault?cell.fault==='Released'?'You opened the jaws. Reset to try again.':
       cell.fault==='Off target'?'The block did not settle on target. Reset to try again.':
       'The block slipped. Increase jaw force or reset for a lighter load.':
       cell.done?'Three stable placements. Reset to change the mass.':
+      cell.obstacle?'Test post in the transfer path. Watch the forearm.':
+      cell.budget<100?'Drive test active. Torque is capped at 35% of component maxima.':
       2*cell.mu*cell.force<cell.mass*G?'The grip cannot support this weight. Watch the lift.':
       cell.elapsed?'Adjust grip live. Reset to change the block mass.':'Try lifting '+Math.round(cell.mass*1000)+' g with just 2 N per jaw.'
     say('hint',hint)
@@ -51,6 +71,7 @@ async function load(){
     debt=prev=0
     cell?.dispose()
     cell=new Cell(R,settings())
+    cell.showShapes=!!el('volumes')?.checked
     display()
   }
   function schedule(){
@@ -81,6 +102,18 @@ async function load(){
   el('resetCell').onclick=reset
   el('release').onclick=()=>{cell.stop('Released');running=true;prev=0;display();schedule()}
   el('mass').oninput=reset
+  if(el('xyz')){
+    el('post').onchange=()=>{el('derate').checked=false;reset()}
+    el('derate').onchange=()=>{el('post').checked=false;reset()}
+    el('volumes').onchange=()=>{cell.showShapes=el('volumes').checked;draw()}
+    el('eff').oninput=display
+    el('toolMass').oninput=reset
+    setupCalibration(offset=>{
+      tool=offset
+      say('toolOffset',Object.values(tool).map(n=>(1000*n).toFixed(2)).join(', ')+' mm')
+      reset()
+    })
+  }
   for(const input of [el('force'),el('mu')].filter(Boolean))input.oninput=()=>{
     const {force,mu}=settings()
     cell.force=force
@@ -113,7 +146,7 @@ async function load(){
   }
   canvas.onlostpointercapture=()=>{drag=null}
   new ResizeObserver(draw).observe(canvas)
-  new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;prev=0;schedule()}).observe(canvas)
+  new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;prev=0;schedule()}).observe(canvas.closest(".cell"))
   document.addEventListener('visibilitychange',()=>{prev=0;schedule()})
 }
 const loader=new IntersectionObserver(([entry])=>{

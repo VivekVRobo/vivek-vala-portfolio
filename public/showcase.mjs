@@ -33,7 +33,7 @@ async function load(){
   const draw=()=>render(cell,az,alt,zoom,el("inspect").value,running)
   function display(){
     say('phase',cell.elapsed||cell.fault?cell.phase:'Ready')
-    say('loadMeter','Shoulder  '+cell.tau[1].toFixed(1)+' N·m')
+    say('loadMeter','Shoulder\n'+cell.tau[1].toFixed(1)+' N·m')
     say('clock',(cell.elapsed*DT).toFixed(1)+' s')
     if(cell.job)displayJob(cell,say)
     else{

@@ -16,6 +16,7 @@
 .camera button{min-width:44px;height:44px;font-size:22px}
 .camera button+button{border-left:1px solid #d8d7ce}
 .camera #view{font-size:14px;padding:0 14px}
+.camera #view svg{display:none}
 .camera button:hover{background:white}
 .camera button:focus-visible{outline-offset:-4px}
 #loadError{position:absolute;bottom:0;width:100%;text-align:center;background:#faf9f6;padding:18px}
@@ -124,7 +125,7 @@
  .cellTitle h1{font-size:clamp(26px,7vw,32px)}
  .cellTitle .link{min-height:38px}
 }
-@media(max-width:365px){.liveLoad{max-width:32%;font-size:11px}.drives table,.drives thead th{font-size:12px}}
+@media(max-width:365px){.drives table,.drives thead th{font-size:12px}}
 
 .phase,.liveLoad,.camera,#inspect{background:#0c1421df;border:1px solid #ffffff35;color:#fafafa;box-shadow:0 1px 5px #05112220}
 .phase span{color:#d9dee6;border-color:#ffffff42}
@@ -133,7 +134,17 @@
 #inspect{position:absolute;width:auto;margin:0;top:16px;right:16px;border-radius:8px;height:40px;padding:0 10px;font:inherit;font-size:14px;cursor:pointer}
 #inspect option{background:#101926}
 @media(max-width:700px){#inspect{top:10px;right:9px;font-size:13px;height:34px;padding:0 4px}}
-@media(max-width:380px){.phase{flex-wrap:wrap;max-width:54%;gap:4px 8px}.camera #view{padding:0 9px}}
+@media(max-width:700px){.caseHead+.cell{margin-top:16px}}
+@media(max-width:420px){
+ .camera #view{padding:0;display:grid;place-items:center}
+ .camera #view svg{display:block}
+ .camera #view span{display:none}
+ .liveLoad{bottom:9px;min-height:42px;display:grid;place-items:center;white-space:pre-line;max-width:calc(100% - 162px);line-height:1.2}
+}
+@media(max-width:380px){
+ .phase{flex-wrap:wrap;max-width:54%;gap:4px 8px}
+ .stage{aspect-ratio:.96}
+}
 
 .cell [hidden]{display:none!important}
 .workpieces{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-bottom:12px}

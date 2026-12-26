@@ -139,7 +139,7 @@ site('/projects','Projects',`<div class="wrap catalog">
 <div id="empty" hidden><p>No matching projects.</p><button class="solid" id="clear">Clear filters</button></div></div>`,'Twelve projects in robotics, electronics, computer vision, AI and software. Search by name, discipline or tool.')
 
 site(simPath,'Industrial robot simulator',`<div class="wrap">
-<div class="caseHead">${button('All projects','/projects','back','link')}</div>
+<div class="caseHead">${button('All projects','/projects','back','link')}${link('Source on GitHub','https://github.com/VivekVRobo/vivek-vala-portfolio/tree/main/public')}</div>
 ${showcase(true,link)}
 <a class="row next" href="${path(work[3])}">${thumb(3)}<div><small>Related project</small><h3>${work[3].name}</h3></div>${icon('right')}</a></div>`,simSummary)
 

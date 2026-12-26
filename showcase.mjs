@@ -17,14 +17,14 @@ const switcher=workpieces.map(([id,label,title,path])=>`<button type="button" da
 export function showcase(full,link){
  return `<section class="cell" aria-label="Industrial robot simulator">
  <div class="cellTitle">${full?'<h1>Industrial robot simulator</h1>':'<h2>Industrial robot simulator</h2>'}
- ${full?link('Source on GitHub','https://github.com/VivekVRobo/vivek-vala-portfolio/tree/main/public'):link('Full simulation',simPath)}</div>
+ ${full?'':link('Full simulation',simPath)}</div>
  <div class="workpieces" role="group" aria-label="Select a workpiece">${switcher}</div>
  <div class="machine">
   <div class="stage">
     <canvas id="scene" tabindex="0" aria-label="Industrial robot. Drag or use the arrow keys to orbit. Use plus and minus to zoom, Home to reset the view."></canvas>
     <div class="phase"><strong id="phase" role="status">Loading model…</strong><span id="clock">0.0 s</span></div>
     <select id="inspect" aria-label="Camera view"><option value="auto" hidden>Auto view</option><option value="piece" hidden>Workpiece</option><option value="all" selected>Workcell</option><option value="shoulder">Shoulder</option><option value="elbow">Elbow</option><option value="wrist">Wrist</option><option value="jaws">Gripper</option></select>
-    <div class="liveLoad" id="loadMeter">Shoulder torque</div><div class="camera"><button id="zoomOut" aria-label="Zoom out">−</button><button id="zoomIn" aria-label="Zoom in">+</button><button id="view">Reset view</button></div>
+    <div class="liveLoad" id="loadMeter">Shoulder torque</div><div class="camera"><button id="zoomOut" aria-label="Zoom out">−</button><button id="zoomIn" aria-label="Zoom in">+</button><button id="view" aria-label="Reset view" title="Reset view"><span>Reset view</span><svg width="19" height="19" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M4 10a8.25 8.25 0 1 1 1 6M4 4v6h6"/></svg></button></div>
     <div id="cycleLine" hidden><div></div></div>
     <div id="loadError" hidden>Scene unavailable. <button id="retry">Try again</button></div>
   </div>
